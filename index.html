@@ -34,11 +34,21 @@
 
     /* ================= 1. STARTBILDSCHIRM ================= */
     #screen-intro {
-      align-items: center; justify-content: flex-end; padding-bottom: clamp(20px, 4dvh, 40px);
+      align-items: center; justify-content: flex-end; padding-bottom: clamp(24px, 5dvh, 48px);
       background: radial-gradient(circle at 50% 45%, #4c1d95 0%, #2e1065 55%, #1e1b4b 100%);
       cursor: pointer; overflow: hidden;
     }
-    #intro-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; padding: 66px 14px 104px; z-index: 1; pointer-events: none; }
+    #intro-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transform: scale(1.26);
+      z-index: 1;
+      pointer-events: none;
+    }
     .intro-corner-btn {
       position: fixed; top: 14px; z-index: 30; min-height: 50px; padding: 8px 18px; border-radius: 999px;
       font-size: 1.05rem; color: #fff; border: 3px solid #fff; box-shadow: 0 5px 14px rgba(45,20,90,0.28);
