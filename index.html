@@ -34,11 +34,11 @@
 
     /* ================= 1. STARTBILDSCHIRM ================= */
     #screen-intro {
-      align-items: center; justify-content: flex-end; padding-bottom: clamp(24px, 5dvh, 48px);
-      background: linear-gradient(145deg, #f3e8ff 0%, #fce7f3 35%, #fef9c3 70%, #dcfce7 100%);
+      align-items: center; justify-content: flex-end; padding-bottom: clamp(20px, 4dvh, 40px);
+      background: radial-gradient(circle at 50% 45%, #4c1d95 0%, #2e1065 55%, #1e1b4b 100%);
       cursor: pointer; overflow: hidden;
     }
-    #intro-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: 1; pointer-events: none; }
+    #intro-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; padding: 66px 14px 104px; z-index: 1; pointer-events: none; }
     .intro-corner-btn {
       position: fixed; top: 14px; z-index: 30; min-height: 50px; padding: 8px 18px; border-radius: 999px;
       font-size: 1.05rem; color: #fff; border: 3px solid #fff; box-shadow: 0 5px 14px rgba(45,20,90,0.28);
@@ -200,16 +200,16 @@
     .sticker-panel { background: rgba(255,255,255,0.9); border: 4px solid #c084fc; border-radius: 24px; padding: 16px; text-align: center; box-shadow: var(--shadow); }
     .sticker-progress-track { width: 100%; height: 28px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 14px; border: 3px solid #fff; }
     .sticker-progress-fill { height: 100%; background: linear-gradient(90deg, #fbbf24, #f472b6, #a855f7); transition: width 0.3s ease; }
-    .sticker-grid-full { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
+    .sticker-grid-full { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 14px; }
     .sticker-card {
-      aspect-ratio: 1 / 1; border-radius: 18px; background: #f8fafc; border: 2.5px dashed #cbd5e1;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px;
+      aspect-ratio: 1 / 1; border-radius: 22px; background: #f8fafc; border: 3px dashed #cbd5e1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px;
     }
-    .sticker-card.unlocked { background: linear-gradient(145deg, #fef9c3, #fde68a); border: 3px solid #f59e0b; box-shadow: 0 4px 10px rgba(245,158,11,0.22); }
-    .sticker-card .sc-em { font-size: 2.3rem; line-height: 1; }
-    .sticker-card .sc-lbl { font-size: 0.78rem; font-weight: 800; color: #3b1f05; }
-    .sticker-card.locked .sc-em { color: #94a3b8; font-size: 2rem; }
-    .sticker-card.locked .sc-lbl { color: #64748b; }
+    .sticker-card.unlocked { background: linear-gradient(145deg, #fef9c3, #fde68a); border: 4px solid #f59e0b; box-shadow: 0 6px 14px rgba(245,158,11,0.25); }
+    .sticker-card .sc-em { font-size: 3.4rem; line-height: 1; }
+    .sticker-card .sc-lbl { font-size: 1rem; font-weight: 900; color: #3b1f05; }
+    .sticker-card.locked .sc-em { color: #94a3b8; font-size: 2.9rem; }
+    .sticker-card.locked .sc-lbl { color: #64748b; font-size: 0.95rem; }
     .sticker-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px; }
 
     /* ================= MEMORY (GROSSE KARTEN + 1/2 SPIELER) ================= */
@@ -252,12 +252,10 @@
 <div id="feedback-banner" class="feedback-banner"></div>
 
 <!-- ==================== 1. STARTBILDSCHIRM ==================== -->
-<input type="file" id="bg-file-input" accept="image/*" style="display:none;" />
 <section id="screen-intro" class="screen active">
-  <img id="intro-bg-img" src="start-bg.jpg" alt="" onerror="this.style.display='none'" />
+  <img id="intro-bg-img" src="start-bg.jpg" alt="Lernzauber" onerror="this.style.display='none'" />
   <button id="intro-fs-btn" class="intro-corner-btn" type="button">⛶ Vollbild</button>
   <button id="intro-sound-btn" class="intro-corner-btn" type="button">Ton an 🔊</button>
-  <button id="intro-file-btn" type="button" style="position:fixed;bottom:16px;right:16px;z-index:30;min-height:48px;padding:10px 18px;border-radius:999px;font-size:1rem;background:rgba(255,255,255,0.92);color:#2b1e4a;border:3px solid #c4b5fd;box-shadow:0 4px 12px rgba(0,0,0,0.16);">🖼️ Bild laden</button>
   <button id="btn-intro-weiter" class="btn-intro-weiter" type="button">Weiter →</button>
 </section>
 
@@ -802,14 +800,7 @@
   function toggleFullscreen() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); } catch (_) {} }
   document.querySelectorAll(".btn-fs-toggle").forEach(b => b.addEventListener("click", toggleFullscreen));
   document.getElementById("intro-fs-btn").addEventListener("click", e => { e.stopPropagation(); toggleFullscreen(); });
-  document.getElementById("intro-file-btn").addEventListener("click", e => { e.stopPropagation(); document.getElementById("bg-file-input").click(); });
-  document.getElementById("bg-file-input").addEventListener("change", e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const img = document.getElementById("intro-bg-img");
-    img.src = URL.createObjectURL(file);
-    img.style.display = "block";
-  });
+
 
   /* ==================== 2,8-SEK. REGENBOGEN-STERNENSTRUDEL (AUCH DIREKT IM STARTBILDSCHIRM) ==================== */
   let swirlRunning = false;
@@ -923,7 +914,7 @@
   /* ==================== LESEN & RÄTSELN (PDF-GRUNDWORTSCHATZ) ==================== */
   const EMOJI_MAP = {"Oma":"👵","Opa":"👴","Mama":"👩","Papa":"👨","Sofa":"🛋️","Auto":"🚗","Ball":"⚽","Buch":"📖","Bus":"🚌","Dach":"🏠","Eis":"🍦","Esel":"🫏","Fisch":"🐟","Fuß":"🦶","Haus":"🏠","Hose":"👖","Hut":"🎩","Igel":"🦔","Kind":"🧒","Kuli":"🖊️","Lampe":"💡","Maus":"🐭","Mond":"🌙","Mund":"👄","Nase":"👃","Nest":"🪺","Note":"🎵","Ofen":"🔥","Rose":"🌹","Saft":"🧃","Seil":"🪢","Stern":"⭐","Tasse":"☕","Tisch":"🪵","Tor":"🥅","Tür":"🚪","Wald":"🌲","Wolf":"🐺","Wurm":"🪱","Zug":"🚂","Uhr":"🕒","Baum":"🌳","Berg":"⛰️","Bild":"🖼️","Brot":"🍞","Hand":"✋","Hase":"🐰","Katze":"🐱","Milch":"🥛","Nacht":"🌃","Schule":"🏫","Sonne":"☀️","Wasser":"💧","Apfel":"🍎","Bär":"🐻","Blatt":"🍃","Brief":"✉️","Burg":"🏰","Fenster":"🪟","Hund":"🐶","Pferd":"🐴","Rad":"🚲","Schuh":"👟","Vogel":"🐦","Blumen":"🌸","Garten":"🌻","Musik":"🎶","Regen":"🌧️","Winter":"❄️","Bett":"🛏️","Brücke":"🌉","Feuer":"🔥","Stadt":"🏙️","Teller":"🍽️","Boot":"⛵","Schnee":"⛄","Stuhl":"🪑","Taxi":"🚕","See":"🌊","Meer":"🌊","Hahn":"🐓","Kaninchen":"🐇","Quelle":"💧"};
   const RAW_WORDS = [
-    ...["ab","am","an","da","es","im","in","ja","ma","ne","ob","so","um","zu","Oma","Opa","Mama","Papa","Sofa","Auto","Ball","Buch","Bus","Dach","Eis","Esel","Fisch","Fuß","Haus","Hose","Hut","Igel","Kind","Kuli","Lampe","Maus","Mond","Mund","Nase","Nest","Note","Ofen","Rose","Saft","Seil","Stern","Tasse","Tisch","Tor","Tür","Wald","Wolf","Wurm","Zug"].map(t=>[t,"1-2","leicht","wort"]),
+    ...["ab","am","an","da","es","im","in","ja","ob","so","um","zu","Oma","Opa","Mama","Papa","Sofa","Auto","Ball","Buch","Bus","Dach","Eis","Esel","Fisch","Fuß","Haus","Hose","Hut","Igel","Kind","Kuli","Lampe","Maus","Mond","Mund","Nase","Nest","Note","Ofen","Rose","Saft","Seil","Stern","Tasse","Tisch","Tor","Tür","Wald","Wolf","Wurm","Zug"].map(t=>[t,"1-2","leicht","wort"]),
     ...["aber","alle","als","auch","auf","aus","bei","bin","bis","blau","dann","das","der","die","doch","drei","du","ein","eine","er","erst","für","gut","hat","hier","ich","ihr","ist","kein","laut","lieb","mal","man","mein","mit","nach","neu","noch","nun","nur","rot","rund","sehr","sein","sich","sie","sind","Tag","Uhr","und","uns","von","vor","was","wir","wo","zwei"].map(t=>[t,"1-2","mittel","wort"]),
     ...["Baum","Berg","Bild","Brot","essen","fahren","gehen","gern","groß","Hand","Hase","heute","Himmel","hoch","Jahr","kalt","Katze","klein","kommen","kurz","lachen","lesen","liegen","machen","Mädchen","malen","mehr","Milch","Mutter","Nacht","Name","nehmen","nicht","sagen","schauen","schön","Schule","sehen","sitzen","Sonne","spielen","stehen","Tier","viel","Vater","Wasser","weil","weiß","wieder","wollen","Zeit"].map(t=>[t,"1-2","schwer","wort"]),
     ...["alt","Arm","Bein","Blumen","Boden","Bogen","Bruder","dunkel","Farbe","fragen","freuen","Garten","gelb","grün","helfen","holen","jung","kaufen","Kinder","lang","laufen","lernen","Luft","Mantel","Mensch","Monat","Morgen","Musik","offen","Pause","Platz","reden","Regen","rechnen","sauber","schlafen","schreiben","suchen","tragen","turnen","warm","weit","Wind","Winter","Woche","Wohnung"].map(t=>[t,"1-2","leicht","wort"]),
