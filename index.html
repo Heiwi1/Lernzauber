@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" type="image/jpeg" href="icon.jpg">
+  <link rel="apple-touch-icon" href="icon.jpg">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#e5d4fb">
+  <title>Lernzauber – Grundschul-Lernspiel</title>
+  <style>
+    :root {
+      --ink: #2b1e4a;
+      --ink-soft: #5b4c7a;
+      --shadow: 0 8px 24px rgba(60, 30, 110, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(rgba(255,255,255,0.68) 2px, transparent 2px),
+        repeating-linear-gradient(-32deg, rgba(255,255,255,0.18) 0px, rgba(255,255,255,0.18) 18px, transparent 18px, transparent 36px),
+        linear-gradient(135deg, #c7e2ff 0%, #e4d4ff 28%, #ffd8ea 56%, #ffebc9 80%, #d2f6e5 100%);
+      background-size: 28px 28px, auto, auto;
+      touch-action: manipulation;
+    }
+    button { font-family: inherit; font-weight: 800; cursor: pointer; border: none; touch-action: manipulation; transition: transform 0.12s ease; }
+    button:active { transform: translateY(2px) scale(0.97); }
+    .screen { display: none; width: 100%; height: 100dvh; flex-direction: column; position: relative; }
+    .screen.active { display: flex; }
+
+    /* ================= 1. STARTBILDSCHIRM ================= */
+    #screen-intro {
+      align-items: center; justify-content: flex-end; padding-bottom: clamp(24px, 5dvh, 48px);
+      background: linear-gradient(145deg, #f3e8ff 0%, #fce7f3 35%, #fef9c3 70%, #dcfce7 100%);
+      cursor: pointer; overflow: hidden;
+    }
+    #intro-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: 1; pointer-events: none; }
+    .intro-corner-btn {
+      position: fixed; top: 14px; z-index: 30; min-height: 50px; padding: 8px 18px; border-radius: 999px;
+      font-size: 1.05rem; color: #fff; border: 3px solid #fff; box-shadow: 0 5px 14px rgba(45,20,90,0.28);
+    }
+    #intro-fs-btn { left: 14px; background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+    #intro-sound-btn { right: 14px; background: linear-gradient(180deg, #f472b6, #db2777); }
+    .btn-intro-weiter {
+      position: relative; z-index: 20; min-width: min(76vw, 310px); min-height: 68px; padding: 12px 38px;
+      border-radius: 999px; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 900; color: #fff;
+      background: linear-gradient(180deg, #38bdf8, #0284c7); border: 4px solid #fff;
+      box-shadow: 0 7px 0 #0369a1, 0 12px 28px rgba(2,132,199,0.38); animation: pulseBtn 2s ease-in-out infinite;
+    }
+    @keyframes pulseBtn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    #swirl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 95; pointer-events: none; display: none; }
+
+    /* ================= OBERE LEISTE ================= */
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 14px 18px; min-height: 82px; background: rgba(255,255,255,0.84); backdrop-filter: blur(8px);
+      border-bottom: 4px solid rgba(196,181,253,0.7); box-shadow: 0 5px 18px rgba(60,30,110,0.1); z-index: 20;
+    }
+    .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .top-btn {
+      min-height: 56px; padding: 10px 22px; border-radius: 999px; font-size: clamp(1rem, 2.2vw, 1.2rem);
+      color: #fff; border: 3.5px solid #fff; box-shadow: 0 5px 0 rgba(0,0,0,0.18);
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .btn-purple { background: linear-gradient(180deg, #a855f7, #7e22ce); }
+    .btn-blue   { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+    .btn-gold   {
+      background: linear-gradient(90deg, #ff6b9d 0%, #ffa94d 28%, #ffe066 52%, #69db7c 76%, #4dabf7 100%);
+      color: #2b1e4a;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.75);
+      box-shadow: 0 4px 0 rgba(91,33,182,0.28), 0 6px 14px rgba(236,72,153,0.22);
+    }
+    .btn-pink   { background: linear-gradient(180deg, #f472b6, #db2777); }
+    .btn-green  { background: linear-gradient(180deg, #34d399, #059669); }
+    .btn-red    { background: linear-gradient(180deg, #fb7185, #e11d48); }
+    .brand-title {
+      font-size: clamp(1.35rem, 3.2vw, 1.9rem); font-weight: 900; margin: 0;
+      background: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6, #3b82f6, #10b981);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-pill {
+      min-height: 56px; padding: 10px 22px; border-radius: 999px; font-size: clamp(1rem, 2.2vw, 1.2rem);
+      font-weight: 900; background: linear-gradient(180deg, #fef08a, #facc15); color: #3b1f05;
+      border: 3.5px solid #fff; box-shadow: 0 5px 0 rgba(161,98,7,0.28);
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+
+    /* ================= 2. SPIELE-AUSWAHL ================= */
+    #screen-menu { overflow-y: auto; }
+    .menu-grid {
+      flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(12px, 2vw, 18px); padding: clamp(12px, 2vw, 18px); max-width: 1100px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 560px) { .menu-grid { grid-template-columns: 1fr; } }
+    .game-tile {
+      border-radius: 26px; padding: clamp(16px, 2.8vw, 24px); color: #fff; border: 4px solid #fff;
+      box-shadow: 0 8px 20px rgba(40,20,80,0.18); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; gap: 10px; min-height: 165px;
+    }
+    .tile-icon-wrap {
+      width: clamp(78px, 12vw, 104px); height: clamp(78px, 12vw, 104px); border-radius: 50%;
+      background: rgba(255,255,255,0.24); border: 3px solid rgba(255,255,255,0.65);
+      display: flex; align-items: center; justify-content: center; font-size: clamp(2.8rem, 6vw, 4rem); line-height: 1;
+    }
+    .tile-title { font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 900; margin: 0; }
+    .tile-desc { font-size: clamp(0.88rem, 2vw, 1.02rem); font-weight: 700; opacity: 0.94; margin: 0; }
+    .t-read { background: linear-gradient(145deg, #38bdf8, #2563eb); }
+    .t-art  { background: linear-gradient(145deg, #f472b6, #e11d48); }
+    .t-clock{ background: linear-gradient(145deg, #a78bfa, #6d28d9); }
+    .t-cal  { background: linear-gradient(145deg, #34d399, #059669); }
+    .t-math { background: linear-gradient(145deg, #fbbf24, #ea580c); }
+    .t-mem  { background: linear-gradient(145deg, #e879f9, #be185d); }
+    .menu-footer-acc { max-width: 1100px; width: 100%; margin: 0 auto; padding: 0 clamp(12px, 2vw, 18px) 16px; }
+
+    /* ================= EINSTELLUNGEN ================= */
+    .setup-scroll {
+      flex: 1 1 auto; overflow-y: auto; padding: 12px 14px 32px; max-width: 980px;
+      width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+    }
+    .page-heading { text-align: center; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 900; margin: 4px 0; color: var(--ink); }
+    .cfg-box { border-radius: 20px; padding: 12px 16px; border: 3px solid; background: rgba(255,255,255,0.9); box-shadow: 0 4px 14px rgba(60,30,110,0.08); }
+    .cfg-box.c-green  { border-color: #34d399; background: rgba(236,253,245,0.92); }
+    .cfg-box.c-blue   { border-color: #60a5fa; background: rgba(239,246,255,0.92); }
+    .cfg-box.c-purple { border-color: #c084fc; background: rgba(250,245,255,0.92); }
+    .cfg-box.c-pink   { border-color: #f472b6; background: rgba(253,242,248,0.92); }
+    .cfg-box.c-amber  { border-color: #fbbf24; background: rgba(255,251,235,0.92); }
+    .cfg-row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .cfg-label { font-weight: 900; font-size: 1.02rem; color: var(--ink); }
+    .hit-badge { padding: 6px 14px; border-radius: 999px; background: linear-gradient(180deg, #fde047, #f59e0b); color: #3b1f05; font-weight: 900; font-size: 0.95rem; border: 2px solid #fff; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { padding: 9px 15px; border-radius: 999px; background: #fff; color: var(--ink); border: 2.5px solid #cbd5e1; font-size: 0.95rem; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,0.08); }
+    .chip.active        { background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border-color: #fff; box-shadow: 0 4px 0 #1e3a8a; }
+    .chip.active-green  { background: linear-gradient(180deg, #34d399, #059669); color: #fff; border-color: #fff; box-shadow: 0 4px 0 #065f46; }
+    .chip.active-pink   { background: linear-gradient(180deg, #f472b6, #db2777); color: #fff; border-color: #fff; box-shadow: 0 4px 0 #9d174d; }
+    .chip.active-purple { background: linear-gradient(180deg, #a855f7, #7e22ce); color: #fff; border-color: #fff; box-shadow: 0 4px 0 #581c87; }
+    .chip.active-orange { background: linear-gradient(180deg, #fbbf24, #d97706); color: #fff; border-color: #fff; box-shadow: 0 4px 0 #92400e; }
+    .btn-go {
+      width: 100%; min-height: 60px; border-radius: 999px; font-size: 1.3rem; font-weight: 900; color: #fff;
+      background: linear-gradient(180deg, #22c55e, #15803d); border: 4px solid #fff;
+      box-shadow: 0 6px 0 #14532d, 0 10px 24px rgba(21,128,61,0.25);
+    }
+    .acc-header {
+      width: 100%; padding: 12px 18px; border-radius: 16px; color: #fff; font-size: 1.02rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: space-between; border: 3px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .acc-pink { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+    .acc-amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #3b1f05; }
+    .acc-body { display: none; margin-top: 8px; padding: 14px; background: rgba(255,255,255,0.95); border-radius: 16px; border: 2px solid #e2e8f0; }
+    .acc-body.open { display: block; }
+    .letter-grid { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 12px; }
+    .letter-btn { min-width: 44px; height: 44px; padding: 0 11px; border-radius: 12px; font-size: 1rem; font-weight: 900; background: #f1f5f9; color: #64748b; border: 2px solid #cbd5e1; box-shadow: 0 3px 0 #cbd5e1; }
+    .letter-btn.on { background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border-color: #fff; box-shadow: 0 3px 0 #1e3a8a; }
+
+    /* ================= SPIELBÜHNE & LESEKARTE ================= */
+    .play-stage { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 20px; gap: 15px; overflow-y: auto; position: relative; }
+    .read-top-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+    .read-img-box { font-size: clamp(4.6rem, 13vw, 7rem); line-height: 1.05; display: none; margin-bottom: 4px; }
+    .btn-show-img { min-height: 52px; padding: 8px 24px; border-radius: 999px; font-size: 1.12rem; color: #fff; background: linear-gradient(180deg, #3b82f6, #1d4ed8); border: 3px solid #fff; box-shadow: 0 5px 0 #1e3a8a; }
+    .btn-speak { min-height: 52px; padding: 8px 26px; border-radius: 999px; font-size: 1.15rem; color: #fff; background: linear-gradient(180deg, #a855f7, #7e22ce); border: 3px solid #fff; box-shadow: 0 5px 0 #581c87; }
+    .task-card {
+      border-radius: 30px; padding: clamp(20px, 3.5vw, 34px); width: min(94vw, 820px); box-shadow: var(--shadow);
+      border: 5px solid transparent; background-clip: padding-box, border-box; background-origin: padding-box, border-box;
+      background-image: linear-gradient(180deg, #e8f5ff 0%, #ffffff 32%, #ffffff 100%), linear-gradient(90deg, #ec4899, #f59e0b, #22c55e, #3b82f6, #a855f7);
+      text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative;
+    }
+    .task-prompt { font-size: clamp(1.08rem, 2.4vw, 1.3rem); font-weight: 800; color: var(--ink-soft); margin: 0; }
+    .task-emoji { font-size: clamp(4rem, 11vw, 6.2rem); line-height: 1.1; }
+    .task-word { font-size: clamp(2rem, 5.5vw, 3.4rem); font-weight: 900; line-height: 1.28; color: #1e3a8a; word-break: break-word; }
+    .task-word.story-text { font-size: clamp(1.22rem, 3vw, 1.7rem); line-height: 1.5; text-align: left; }
+    .font-school { font-family: "Schulausgangsschrift", "SAS", "Grundschrift", "Andika", "Comic Sans MS", cursive, sans-serif; font-variant-ligatures: normal; letter-spacing: 0.02em; }
+    .font-va { font-family: "Vereinfachte Ausgangsschrift", "VA", "DRVA", "Grundschrift", "Andika", "Comic Sans MS", cursive, sans-serif; font-variant-ligatures: normal; letter-spacing: 0.025em; }
+    .font-upper { text-transform: uppercase; letter-spacing: 0.04em; }
+    .font-lower { text-transform: lowercase; }
+    .syl-blue { color: #1d4ed8; }
+    .syl-red { color: #dc2626; }
+    .read-actions-outside { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(94vw, 820px); margin-top: 2px; }
+    @media (max-width: 480px) { .read-actions-outside { grid-template-columns: 1fr; } }
+    .btn-judge { min-height: 68px; border-radius: 999px; font-size: clamp(1.15rem, 2.7vw, 1.42rem); font-weight: 900; border: 4px solid #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-judge.retry { background: linear-gradient(180deg, #fde047, #f59e0b); color: #3b1f05; box-shadow: 0 6px 0 #b45309; }
+    .btn-judge.right { background: linear-gradient(180deg, #4ade80, #16a34a); color: #fff; box-shadow: 0 6px 0 #15803d; }
+    .opt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(94vw, 820px); }
+    .opt-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .opt-btn { min-height: 66px; padding: 12px 18px; border-radius: 20px; font-size: clamp(1.15rem, 2.6vw, 1.42rem); font-weight: 900; background: #fff; color: var(--ink); border: 3px solid #cbd5e1; box-shadow: 0 5px 0 #cbd5e1; }
+    .opt-btn.art-der { background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border-color: #fff; box-shadow: 0 5px 0 #1e3a8a; }
+    .opt-btn.art-die { background: linear-gradient(180deg, #f472b6, #db2777); color: #fff; border-color: #fff; box-shadow: 0 5px 0 #9d174d; }
+    .opt-btn.art-das { background: linear-gradient(180deg, #34d399, #059669); color: #fff; border-color: #fff; box-shadow: 0 5px 0 #065f46; }
+    .opt-btn.is-right { background: linear-gradient(180deg, #34d399, #059669) !important; color: #fff !important; border-color: #fff !important; }
+    .opt-btn.is-wrong { background: linear-gradient(180deg, #fb7185, #e11d48) !important; color: #fff !important; border-color: #fff !important; }
+
+    /* ================= 4-HEFTE-STICKERHEFT (VOLLBILD-SEITE) ================= */
+    .sticker-scroll { flex: 1 1 auto; overflow-y: auto; padding: 12px 16px 28px; width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+    .book-tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .book-tab { padding: 14px 26px; min-height: 54px; border-radius: 999px; background: #fff; color: var(--ink); border: 3.5px solid #cbd5e1; font-weight: 900; font-size: 1.12rem; }
+    .book-tab.active { background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border-color: #fff; box-shadow: 0 4px 10px rgba(29,78,216,0.3); }
+    .sticker-panel { background: rgba(255,255,255,0.9); border: 4px solid #c084fc; border-radius: 24px; padding: 16px; text-align: center; box-shadow: var(--shadow); }
+    .sticker-progress-track { width: 100%; height: 28px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 14px; border: 3px solid #fff; }
+    .sticker-progress-fill { height: 100%; background: linear-gradient(90deg, #fbbf24, #f472b6, #a855f7); transition: width 0.3s ease; }
+    .sticker-grid-full { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
+    .sticker-card {
+      aspect-ratio: 1 / 1; border-radius: 18px; background: #f8fafc; border: 2.5px dashed #cbd5e1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px;
+    }
+    .sticker-card.unlocked { background: linear-gradient(145deg, #fef9c3, #fde68a); border: 3px solid #f59e0b; box-shadow: 0 4px 10px rgba(245,158,11,0.22); }
+    .sticker-card .sc-em { font-size: 2.3rem; line-height: 1; }
+    .sticker-card .sc-lbl { font-size: 0.78rem; font-weight: 800; color: #3b1f05; }
+    .sticker-card.locked .sc-em { color: #94a3b8; font-size: 2rem; }
+    .sticker-card.locked .sc-lbl { color: #64748b; }
+    .sticker-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px; }
+
+    /* ================= MEMORY (GROSSE KARTEN + 1/2 SPIELER) ================= */
+    #screen-memory-play { overflow: hidden; }
+    .mem-head-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 6px 12px 2px; flex: 0 0 auto; }
+    .mem-title-sub { margin: 0; font-size: clamp(1.1rem, 2.5vw, 1.38rem); font-weight: 900; color: #4c1d95; }
+    .mem-pill { padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 0.96rem; background: #fff; border: 2.5px solid #cbd5e1; color: var(--ink); }
+    .mem-pill.active { background: linear-gradient(180deg, #fde047, #f59e0b); border-color: #fff; color: #3b1f05; }
+    .mem-stage { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; padding: 6px 8px 10px; overflow: hidden; }
+    .mem-grid { display: grid; gap: 8px; width: 100%; height: 100%; align-content: center; justify-content: center; --mem-emoji-size: 44px; }
+    .mem-card { position: relative; width: 100%; height: 100%; perspective: 600px; background: transparent; border: none; padding: 0; cursor: pointer; }
+    .mem-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.3s ease; }
+    .mem-card.flipped .mem-inner, .mem-card.matched .mem-inner { transform: rotateY(180deg); }
+    .mem-face {
+      position: absolute; inset: 0; border-radius: 12px; padding: 4px; display: flex; align-items: center; justify-content: center;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(45,20,90,0.2); overflow: hidden;
+    }
+    .mem-back { background: linear-gradient(145deg, #a855f7, #7e22ce); color: #fde047; font-size: calc(var(--mem-emoji-size) * 0.65); }
+    .mem-front { background: #fff; transform: rotateY(180deg); }
+    .mem-card.matched .mem-front { background: #dcfce7; border-color: #22c55e; }
+    .mem-emoji { font-size: var(--mem-emoji-size); line-height: 1; max-width: 78%; max-height: 78%; display: flex; align-items: center; justify-content: center; }
+
+    /* ================= FX: STERNEN-REGEN & SPIRAL-SMILEY ================= */
+    #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 98; overflow: hidden; }
+    .fx-star { position: fixed; font-size: clamp(1.6rem, 4vw, 2.5rem); animation: starRain 1.15s ease-out forwards; }
+    @keyframes starRain { 0% { opacity: 0; transform: translateY(-20px) scale(0.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(230px) scale(1.15) rotate(240deg); } }
+    .spiral-sad { position: fixed; left: 50%; top: 46%; font-size: clamp(4.4rem, 13vw, 6.4rem); z-index: 99; pointer-events: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.25)); }
+    .feedback-banner {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 10px 24px; border-radius: 999px;
+      font-size: 1.1rem; font-weight: 900; color: #fff; background: linear-gradient(180deg, #fb7185, #e11d48);
+      border: 3px solid #fff; z-index: 97; display: none;
+    }
+    .feedback-banner.ok { background: linear-gradient(180deg, #34d399, #059669); }
+  </style>
+</head>
+<body>
+
+<canvas id="swirl-canvas"></canvas>
+<div id="fx-layer"></div>
+<div id="feedback-banner" class="feedback-banner"></div>
+
+<!-- ==================== 1. STARTBILDSCHIRM ==================== -->
+<input type="file" id="bg-file-input" accept="image/*" style="display:none;" />
+<section id="screen-intro" class="screen active">
+  <img id="intro-bg-img" src="start-bg.jpg" alt="" onerror="this.style.display='none'" />
+  <button id="intro-fs-btn" class="intro-corner-btn" type="button">⛶ Vollbild</button>
+  <button id="intro-sound-btn" class="intro-corner-btn" type="button">Ton an 🔊</button>
+  <button id="intro-file-btn" type="button" style="position:fixed;bottom:16px;right:16px;z-index:30;min-height:48px;padding:10px 18px;border-radius:999px;font-size:1rem;background:rgba(255,255,255,0.92);color:#2b1e4a;border:3px solid #c4b5fd;box-shadow:0 4px 12px rgba(0,0,0,0.16);">🖼️ Bild laden</button>
+  <button id="btn-intro-weiter" class="btn-intro-weiter" type="button">Weiter →</button>
+</section>
+
+<!-- ==================== 2. SPIELE-AUSWAHL ==================== -->
+<section id="screen-menu" class="screen">
+  <header class="top-bar">
+    <h2 class="brand-title">Lernzauber</h2>
+    <div class="top-group">
+      <button class="top-btn btn-gold" data-open-stickers>⭐ Stickerheft <span class="lbl-sticker-count">0 / 48</span></button>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+    </div>
+  </header>
+  <div class="menu-grid">
+    <button class="game-tile t-read" data-goto="screen-read-setup"><div class="tile-icon-wrap">📖</div><h3 class="tile-title">Lesen &amp; Rätseln</h3><p class="tile-desc">Wörter, Wortgruppen, Sätze &amp; Geschichten</p></button>
+    <button class="game-tile t-art" data-goto="screen-art-setup"><div class="tile-icon-wrap">🏷️</div><h3 class="tile-title">Der, Die, Das?</h3><p class="tile-desc">Artikel üben · Themen &amp; Stufen</p></button>
+    <button class="game-tile t-clock" data-goto="screen-clock-setup"><div class="tile-icon-wrap">🕒</div><h3 class="tile-title">Uhr-Zauber</h3><p class="tile-desc">Uhr lesen, stellen &amp; Rätsel</p></button>
+    <button class="game-tile t-cal" data-goto="screen-cal-setup"><div class="tile-icon-wrap">📅</div><h3 class="tile-title">Wochen- &amp; Jahres-Reise</h3><p class="tile-desc">Tage, Monate &amp; Jahreszeiten</p></button>
+    <button class="game-tile t-math" data-goto="screen-math-setup"><div class="tile-icon-wrap">➕</div><h3 class="tile-title">Rechen-Spaß</h3><p class="tile-desc">Plus &amp; Minus bis 100</p></button>
+    <button class="game-tile t-mem" data-goto="screen-mem-setup"><div class="tile-icon-wrap">🧩</div><h3 class="tile-title">Bilder-Memory</h3><p class="tile-desc">1–2 Spieler · 10, 20 oder 30 Paare</p></button>
+  </div>
+  <div class="menu-footer-acc">
+    <button class="acc-header acc-amber" data-acc="acc-menu-state"><span>⚙️ Ansicht &amp; Spielstand</span><span>▼</span></button>
+    <div class="acc-body" id="acc-menu-state">
+      <div class="chip-row">
+        <button class="chip active-green" id="btn-reset-progress">🔄 Spielstand zurücksetzen</button>
+        <button class="chip" data-open-stickers>⭐ Zum 4-Hefte-Stickerheft</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. STICKERHEFT (4 HEFTE, VOLLBILD-SEITE) ==================== -->
+<section id="screen-stickers" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+    </div>
+  </header>
+  <div class="sticker-scroll">
+    <div class="book-tabs" id="book-tabs"></div>
+    <div class="sticker-panel">
+      <h2 id="sticker-book-title" style="margin:0 0 8px;">Heft 1</h2>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <span class="hit-badge" id="sticker-book-count">0 / 48 Sticker</span>
+        <span class="hit-badge" id="sticker-next-lbl">Noch 3 ★ bis zum nächsten Sticker!</span>
+      </div>
+      <div class="sticker-progress-track"><div class="sticker-progress-fill" id="sticker-progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="sticker-grid-full" id="sticker-grid-full"></div>
+    <div class="sticker-actions">
+      <button class="top-btn btn-green" id="btn-new-book">✨ Neues Heft starten!</button>
+      <button class="top-btn btn-red" id="btn-clear-book">🗑️ Aktuelles Heft leeren</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. LESEN & RÄTSELN ==================== -->
+<section id="screen-read-setup" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+    </div>
+  </header>
+  <div class="setup-scroll">
+    <h1 class="page-heading">Lesen &amp; Rätseln</h1>
+    <div class="cfg-box c-green">
+      <div class="cfg-row-head"><span class="cfg-label">Spielart:</span></div>
+      <div class="chip-row" id="read-mode-row">
+        <button class="chip active-green" data-rmode="card">📖 Lesekarte</button>
+        <button class="chip" data-rmode="quiz">🖼️ Bild-Rätsel</button>
+        <button class="chip" data-rmode="mix">🎲 Gemischt</button>
+      </div>
+    </div>
+    <div class="cfg-box c-blue">
+      <div class="cfg-row-head"><span class="cfg-label">Bereich:</span></div>
+      <div class="chip-row" id="read-type-row">
+        <button class="chip active" data-rtype="wort">Wörter</button>
+        <button class="chip" data-rtype="gruppe">Wortgruppen</button>
+        <button class="chip" data-rtype="satz">Sätze</button>
+        <button class="chip" data-rtype="geschichte">Kurzgeschichte</button>
+        <button class="chip" data-rtype="all">Alle gemischt</button>
+      </div>
+    </div>
+    <div class="cfg-box c-purple">
+      <div class="cfg-row-head">
+        <span class="cfg-label">Klassenstufe &amp; Schwierigkeitsgrad:</span>
+        <span class="hit-badge" id="read-hit-badge">0 Treffer</span>
+      </div>
+      <div class="chip-row" id="read-grade-row" style="margin-bottom:8px;">
+        <button class="chip" data-grade="1-2">Klasse 1–2</button>
+        <button class="chip" data-grade="3-4">Klasse 3–4</button>
+        <button class="chip active-pink" data-grade="all">Alle Klassen</button>
+      </div>
+      <div class="chip-row" id="read-level-row">
+        <button class="chip active-purple" data-rlevel="all">Alle</button>
+        <button class="chip" data-rlevel="leicht">⭐ Leicht</button>
+        <button class="chip" data-rlevel="mittel">⭐⭐ Mittel</button>
+        <button class="chip" data-rlevel="schwer">⭐⭐⭐ Schwer</button>
+      </div>
+    </div>
+    <button class="btn-go" id="btn-start-read">▶ Los geht's!</button>
+    <div>
+      <button class="acc-header acc-pink" data-acc="acc-letters"><span>abc Buchstaben &amp; Laute filtern (Streng · <span id="read-hit-acc">0</span> Treffer)</span><span>▼</span></button>
+      <div class="acc-body" id="acc-letters">
+        <div class="chip-row" style="margin-bottom:10px;">
+          <button class="chip active-green" id="btn-letters-all">Alle an</button>
+          <button class="chip active-pink" id="btn-letters-none">Alle aus</button>
+        </div>
+        <div class="cfg-label">Einzelbuchstaben (A–Z, Ä, Ö, Ü, ß):</div>
+        <div class="letter-grid" id="letter-grid"></div>
+        <div class="cfg-label">Lautgruppen &amp; Verbindungen:</div>
+        <div class="letter-grid" id="digraph-grid"></div>
+      </div>
+    </div>
+    <div>
+      <button class="acc-header acc-amber" data-acc="acc-font"><span>✨ Schriftart &amp; Lesehilfen</span><span>▼</span></button>
+      <div class="acc-body" id="acc-font">
+        <div class="chip-row" id="font-row" style="margin-bottom:10px;">
+          <button class="chip active-green" data-font="print">Druckschrift</button>
+          <button class="chip" data-font="school">Schulausgangsschrift (SAS)</button>
+          <button class="chip" data-font="va">Vereinfachte Ausgangsschrift (VA)</button>
+          <button class="chip" data-font="upper">GROSSBUCHSTABEN</button>
+          <button class="chip" data-font="lower">kleinbuchstaben</button>
+        </div>
+        <div class="chip-row" id="syl-row">
+          <button class="chip" data-syl="1">Silbenschrift Blau/Rot an</button>
+          <button class="chip active-purple" data-syl="0">Einfarbig</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-read-play" class="screen">
+  <header class="top-bar">
+    <div class="top-group">
+      <button class="top-btn btn-purple" data-goto="screen-read-setup">← Einstell.</button>
+      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+    </div>
+    <div class="top-group">
+      <span class="stat-pill" id="read-task-pill">Aufgabe 1</span>
+      <span class="stat-pill" id="read-score-pill">⭐ 0</span>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+    </div>
+  </header>
+  <main class="play-stage" id="read-play-stage"></main>
+</section>
+
+<!-- ==================== 5. DER, DIE, DAS? (MIT THEMEN) ==================== -->
+<section id="screen-art-setup" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+    </div>
+  </header>
+  <div class="setup-scroll">
+    <h1 class="page-heading">Der, Die, Das?</h1>
+    <div class="cfg-box c-pink">
+      <div class="cfg-row-head"><span class="cfg-label">Thema:</span><span class="hit-badge" id="art-hit-badge">0 Wörter</span></div>
+      <div class="chip-row" id="art-theme-row">
+        <button class="chip active-pink" data-atheme="all">Alle gemischt</button>
+        <button class="chip" data-atheme="tiere">Tiere</button>
+        <button class="chip" data-atheme="essen">Essen</button>
+        <button class="chip" data-atheme="natur">Natur</button>
+        <button class="chip" data-atheme="alltag">Alltag</button>
+      </div>
+    </div>
+    <div class="cfg-box c-amber">
+      <div class="cfg-row-head"><span class="cfg-label">Schwierigkeitsgrad:</span></div>
+      <div class="chip-row" id="art-level-row">
+        <button class="chip active-pink" data-alevel="all">Alle</button>
+        <button class="chip" data-alevel="leicht">● Leicht</button>
+        <button class="chip" data-alevel="mittel">● Mittel</button>
+        <button class="chip" data-alevel="schwer">● Schwer</button>
+      </div>
+    </div>
+    <button class="btn-go" id="btn-start-art">▶ Los geht's!</button>
+  </div>
+</section>
+
+<section id="screen-art-play" class="screen">
+  <header class="top-bar">
+    <div class="top-group">
+      <button class="top-btn btn-purple" data-goto="screen-art-setup">← Einstell.</button>
+      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+    </div>
+    <div class="top-group">
+      <span class="stat-pill" id="art-task-pill">Aufgabe 1</span>
+      <span class="stat-pill" id="art-score-pill">⭐ 0</span>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+    </div>
+  </header>
+  <main class="play-stage" id="art-play-stage"></main>
+</section>
+
+<!-- ==================== 6. BILDER-MEMORY (THEMEN + 1/2 SPIELER + GROSSE KARTEN) ==================== -->
+<section id="screen-mem-setup" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+    </div>
+  </header>
+  <div class="setup-scroll">
+    <h1 class="page-heading">Bilder-Memory</h1>
+    <div class="cfg-box c-amber">
+      <div class="cfg-row-head"><span class="cfg-label">Paare &amp; Schwierigkeit:</span></div>
+      <div class="chip-row" id="mem-pair-row">
+        <button class="chip active-orange" data-pairs="10">10 Paare (Leicht)</button>
+        <button class="chip" data-pairs="20">20 Paare (Mittel)</button>
+        <button class="chip" data-pairs="30">30 Paare (Schwer)</button>
+      </div>
+    </div>
+    <div class="cfg-box c-blue">
+      <div class="cfg-row-head"><span class="cfg-label">Thema:</span></div>
+      <div class="chip-row" id="mem-theme-row">
+        <button class="chip active" data-mtheme="all">Alle gemischt</button>
+        <button class="chip" data-mtheme="tiere">Tiere</button>
+        <button class="chip" data-mtheme="natur">Natur &amp; Garten</button>
+        <button class="chip" data-mtheme="alltag">Alltag &amp; Spielzeug</button>
+      </div>
+    </div>
+    <button class="btn-go" id="btn-start-mem">▶ Los geht's!</button>
+    <div>
+      <button class="acc-header acc-amber" data-acc="acc-mem-more"><span>⚙️ Weitere Einstellungen (1 / 2 Spieler &amp; Namen)</span><span>▼</span></button>
+      <div class="acc-body" id="acc-mem-more">
+        <div class="chip-row" id="mem-player-row" style="margin-bottom:10px;">
+          <button class="chip active-purple" data-mp="1">👤 1 Spieler</button>
+          <button class="chip" data-mp="2">👥 2 Spieler</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <input id="mem-name-1" type="text" placeholder="Spieler 1" style="flex:1;min-width:140px;padding:10px 14px;border-radius:12px;border:2px solid #93c5fd;font-size:1.05rem;font-weight:700;" />
+          <input id="mem-name-2" type="text" placeholder="Spieler 2" style="flex:1;min-width:140px;padding:10px 14px;border-radius:12px;border:2px solid #f9a8d4;font-size:1.05rem;font-weight:700;" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-memory-play" class="screen">
+  <header class="top-bar">
+    <div class="top-group">
+      <button class="top-btn btn-purple" data-goto="screen-mem-setup">← Einstell.</button>
+      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+    </div>
+    <div class="top-group">
+      <button class="top-btn btn-green" id="btn-mem-p1-switch">👤 1 Spieler</button>
+      <button class="top-btn btn-pink" id="btn-mem-p2-switch">👥 2 Spieler</button>
+      <span class="stat-pill" id="mem-moves-pill">Züge: 0</span>
+    </div>
+  </header>
+  <div class="mem-head-row" id="mem-head-row">
+    <h3 class="mem-title-sub" id="mem-goal-lbl">Finde alle 10 Paare!</h3>
+    <div id="mem-player-bar" style="display:flex;gap:8px;"></div>
+  </div>
+  <div class="mem-stage">
+    <div class="mem-grid" id="mem-grid"></div>
+  </div>
+</section>
+
+<!-- ==================== 7. UHR-ZAUBER (MIT SPIELARTEN) ==================== -->
+<section id="screen-clock-setup" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+    </div>
+  </header>
+  <div class="setup-scroll">
+    <h1 class="page-heading">Uhr-Zauber</h1>
+    <div class="cfg-box c-purple">
+      <div class="cfg-row-head"><span class="cfg-label">Spielart:</span></div>
+      <div class="chip-row" id="clock-mode-row">
+        <button class="chip active-purple" data-cmode="read">👀 Uhr ablesen</button>
+        <button class="chip" data-cmode="story">📖 Uhr-Geschichten</button>
+        <button class="chip" data-cmode="mix">🎲 Gemischt</button>
+      </div>
+    </div>
+    <div class="cfg-box c-amber">
+      <div class="cfg-row-head"><span class="cfg-label">Schwierigkeitsgrad:</span></div>
+      <div class="chip-row" id="clock-level-row">
+        <button class="chip" data-clevel="all">Alle</button>
+        <button class="chip active-green" data-clevel="leicht">● Leicht (volle Std.)</button>
+        <button class="chip" data-clevel="mittel">● Mittel (halb/Viertel)</button>
+        <button class="chip" data-clevel="schwer">● Schwer (5 Min.)</button>
+      </div>
+    </div>
+    <button class="btn-go" id="btn-start-clock">▶ Los geht's!</button>
+  </div>
+</section>
+
+<section id="screen-clock-play" class="screen">
+  <header class="top-bar">
+    <div class="top-group">
+      <button class="top-btn btn-purple" data-goto="screen-clock-setup">← Einstell.</button>
+      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+    </div>
+    <div class="top-group">
+      <span class="stat-pill" id="clock-task-pill">Aufgabe 1</span>
+      <span class="stat-pill" id="clock-score-pill">⭐ 0</span>
+    </div>
+  </header>
+  <main class="play-stage" id="clock-play-stage"></main>
+</section>
+
+<!-- ==================== 8. WOCHEN- & JAHRES-REISE ==================== -->
+<section id="screen-cal-setup" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+  </header>
+  <div class="setup-scroll">
+    <h1 class="page-heading">Wochen- &amp; Jahres-Reise</h1>
+    <div class="cfg-box c-green">
+      <div class="cfg-row-head"><span class="cfg-label">Thema:</span></div>
+      <div class="chip-row" id="cal-level-row">
+        <button class="chip active-green" data-cal="all">Alle gemischt</button>
+        <button class="chip" data-cal="woche">Wochentage</button>
+        <button class="chip" data-cal="monat">Monate &amp; Jahreszeiten</button>
+      </div>
+    </div>
+    <button class="btn-go" id="btn-start-cal">▶ Los geht's!</button>
+  </div>
+</section>
+
+<section id="screen-cal-play" class="screen">
+  <header class="top-bar">
+    <div class="top-group">
+      <button class="top-btn btn-purple" data-goto="screen-cal-setup">← Einstell.</button>
+      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+    </div>
+    <div class="top-group">
+      <span class="stat-pill" id="cal-task-pill">Aufgabe 1</span>
+      <span class="stat-pill" id="cal-score-pill">⭐ 0</span>
+    </div>
+  </header>
+  <main class="play-stage" id="cal-play-stage"></main>
+</section>
+
+<!-- ==================== 9. RECHEN-SPASS (MIT 7 ZAHLENRÄUMEN & ZÜ) ==================== -->
+<section id="screen-math-setup" class="screen">
+  <header class="top-bar">
+    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+    </div>
+  </header>
+  <div class="setup-scroll">
+    <h1 class="page-heading">Rechen-Spaß</h1>
+    <div class="cfg-box c-green">
+      <div class="cfg-row-head"><span class="cfg-label">Rechenart:</span></div>
+      <div class="chip-row" id="math-op-row">
+        <button class="chip active" data-mop="plus">Plus +</button>
+        <button class="chip" data-mop="minus">Minus −</button>
+        <button class="chip" data-mop="mix">🎲 Gemischt</button>
+      </div>
+    </div>
+    <div class="cfg-box c-amber">
+      <div class="cfg-row-head"><span class="cfg-label">Zahlenraum &amp; Schwierigkeit:</span></div>
+      <div class="chip-row" id="math-level-row">
+        <button class="chip active-green" data-mlevel="10">Bis 10 (Leicht)</button>
+        <button class="chip" data-mlevel="20no">Bis 20 ohne ZÜ</button>
+        <button class="chip" data-mlevel="20zue">Bis 20 mit ZÜ</button>
+        <button class="chip" data-mlevel="30">Bis 30</button>
+        <button class="chip" data-mlevel="50">Bis 50</button>
+        <button class="chip" data-mlevel="100no">Bis 100 ohne ZÜ</button>
+        <button class="chip" data-mlevel="100zue">Bis 100 mit ZÜ (Schwer)</button>
+      </div>
+    </div>
+    <button class="btn-go" id="btn-start-math">▶ Los geht's!</button>
+  </div>
+</section>
+
+<section id="screen-math-play" class="screen">
+  <header class="top-bar">
+    <div class="top-group">
+      <button class="top-btn btn-purple" data-goto="screen-math-setup">← Einstell.</button>
+      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+    </div>
+    <div class="top-group">
+      <span class="stat-pill" id="math-task-pill">Aufgabe 1</span>
+      <span class="stat-pill" id="math-score-pill">⭐ 0</span>
+    </div>
+  </header>
+  <main class="play-stage" id="math-play-stage"></main>
+</section>
+
+<script>
+(() => {
+  /* ==================== AUDIO & VORLESEFUNKTION ==================== */
+  let soundOn = true, audioCtx = null;
+  function playTone(type) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.connect(g); g.connect(audioCtx.destination);
+      if (type === "ok") {
+        osc.type = "triangle"; osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08); osc.frequency.setValueAtTime(783.99, now + 0.16);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now); osc.stop(now + 0.33);
+      } else if (type === "bad") {
+        osc.type = "sine"; osc.frequency.setValueAtTime(280, now); osc.frequency.linearRampToValueAtTime(190, now + 0.22);
+        g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now); osc.stop(now + 0.25);
+      } else {
+        osc.type = "sine"; osc.frequency.setValueAtTime(560, now);
+        g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now); osc.stop(now + 0.08);
+      }
+    } catch (_) {}
+  }
+  function speakText(text) {
+    if (!soundOn || !("speechSynthesis" in window)) return;
+    try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = 0.85; window.speechSynthesis.speak(u); } catch (_) {}
+  }
+
+  /* ==================== FEEDBACK: STERNEN-REGEN & SPIRAL-SMILEY ==================== */
+  let bannerTimer = null;
+  function showBanner(msg, ok) {
+    const b = document.getElementById("feedback-banner");
+    b.textContent = msg; b.className = "feedback-banner" + (ok ? " ok" : ""); b.style.display = "block";
+    clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { b.style.display = "none"; }, 1400);
+  }
+  function triggerStarRain() {
+    const layer = document.getElementById("fx-layer"), icons = ["⭐","✨","🌟","💫","🎉"];
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement("div"); s.className = "fx-star"; s.textContent = icons[i % icons.length];
+      s.style.left = (8 + Math.random() * 84) + "vw"; s.style.top = (6 + Math.random() * 35) + "vh";
+      s.style.animationDelay = (Math.random() * 0.25) + "s"; layer.appendChild(s); setTimeout(() => s.remove(), 1500);
+    }
+    showBanner("Super gemacht!", true); playTone("ok");
+  }
+  function triggerSpiralSad() {
+    const layer = document.getElementById("fx-layer"), el = document.createElement("div");
+    el.className = "spiral-sad"; el.textContent = "😢"; layer.appendChild(el);
+    showBanner("Schade, probier's nochmal!", false); playTone("bad");
+    const start = performance.now(), dur = 1650, maxR = Math.min(window.innerWidth, window.innerHeight) * 0.24;
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const angle = t * Math.PI * 2 * 2.2, radius = maxR * Math.sin(t * Math.PI);
+      el.style.opacity = String(t < 0.12 ? t / 0.12 : t > 0.85 ? (1 - t) / 0.15 : 1);
+      el.style.transform = `translate(-50%,-50%) translate(${(Math.cos(angle)*radius).toFixed(1)}px,${(Math.sin(angle)*radius*0.72-20).toFixed(1)}px) scale(${(0.55+Math.sin(t*Math.PI)*0.75).toFixed(2)})`;
+      if (t < 1) requestAnimationFrame(step); else el.remove();
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ==================== 4-HEFTE-STICKERHEFT ==================== */
+  const BOOK_TITLES = ["Heft 1: Tier-Freunde", "Heft 2: Natur & Garten", "Heft 3: Alltag & Spaß", "Heft 4: Glitzer-Bonus-Edition"];
+  const BOOK_STICKERS = [
+    [["🦄","Einhorn"],["🦖","Dino"],["🐼","Panda"],["🦁","Löwe"],["🦊","Fuchs"],["🐶","Hund"],["🐱","Katze"],["🐰","Hase"],["🐻","Bär"],["🐨","Koala"],["🐯","Tiger"],["🐸","Frosch"],["🦋","Falter"],["🐞","Käfer"],["🐝","Biene"],["🐢","Schildkröte"],["🐬","Delfin"],["🐳","Wal"],["🐙","Krake"],["🦜","Papagei"],["🦩","Flamingo"],["🐧","Pinguin"],["🦉","Eule"],["🦔","Igel"],["🐴","Pferd"],["🐮","Kuh"],["🐷","Schwein"],["🐑","Schaf"],["🐘","Elefant"],["🦒","Giraffe"],["🦌","Hirsch"],["🐓","Hahn"],["🦆","Ente"],["🦢","Schwan"],["🦀","Krebs"],["🐌","Schnecke"],["🐛","Raupe"],["🐵","Affe"],["🦘","Känguru"],["🦓","Zebra"],["🦛","Nilpferd"],["🦏","Nashorn"],["🐊","Krokodil"],["🐿️","Eichhörnchen"],["🕊️","Taube"],["🐾","Pfote"],["🦴","Knochen"],["🏆","Pokal"]],
+    [["🌸","Kirschblüte"],["🌻","Sonnenblume"],["🌹","Rose"],["🌷","Tulpe"],["🍀","Kleeblatt"],["🌼","Blume"],["🌺","Hibiskus"],["🌲","Tanne"],["🌳","Baum"],["🌴","Palme"],["🌵","Kaktus"],["🍁","Ahorn"],["🍂","Blatt"],["🍄","Pilz"],["☀️","Sonne"],["🌙","Mond"],["⭐","Stern"],["🌈","Regenbogen"],["☁️","Wolke"],["🌧️","Regen"],["❄️","Schnee"],["⛄","Schneemann"],["🔥","Feuer"],["💧","Tropfen"],["🌊","Welle"],["⛰️","Berg"],["🌋","Vulkan"],["🍎","Apfel"],["🍐","Birne"],["🍊","Orange"],["🍋","Zitrone"],["🍌","Banane"],["🍉","Melone"],["🍇","Traube"],["🍓","Erdbeere"],["🍒","Kirsche"],["🥝","Kiwi"],["🥕","Karotte"],["🌽","Mais"],["🥦","Brokkoli"],["🌻","Blüte"],["🪴","Pflanze"],["🌿","Zweig"],["🌾","Ähre"],["🪨","Stein"],["Shell","Muschel"],["🌟","Glanz"],["🏆","Pokal"]].map(([e,n])=>[e==="Shell"?"🐚":e,n]),
+    [["🚗","Auto"],["🚌","Bus"],["🚂","Zug"],["🚲","Fahrrad"],["⛵","Boot"],["✈️","Flugzeug"],["🚀","Rakete"],["🎈","Ballon"],["🎁","Geschenk"],["🎂","Torte"],["🍦","Eis"],["🧁","Cupcake"],["🍫","Schoko"],["🍕","Pizza"],["⚽","Fußball"],["🏀","Basketball"],["🎾","Tennis"],["🎸","Gitarre"],["🎺","Trompete"],["🥁","Trommel"],["🎨","Palette"],["📚","Bücher"],["✏️","Stift"],["🧸","Teddy"],["🎮","Spiel"],["🧩","Puzzle"],["🎪","Zirkus"],["🏠","Haus"],["🏰","Burg"],["⏰","Wecker"],["📷","Kamera"],["☎️","Telefon"],["💡","Lampe"],["🔑","Schlüssel"],["🎒","Rucksack"],["👟","Schuh"],["🎩","Hut"],["🧢","Kappe"],["👓","Brille"],["🪑","Stuhl"],["🛏️","Bett"],["🛒","Wagen"],["🧭","Kompass"],["🔔","Glocke"],["🎀","Schleife"],["🎭","Theater"],["🥇","Gold"],["🏆","Pokal"]],
+    [["👑","Krone"],["💎","Diamant"],["🧜‍♀️","Nixe"],["🪄","Zauberstab"],["🧚","Fee"],["👸","Prinzessin"],["🌻","Sonnenblume"],["🎈","Ballon"],["🧁","Cupcake"],["🚀","Rakete"],["🕊️","Taube"],["🪼","Qualle"],["☁️","Wolke"],["☀️","Sonne"],["🌷","Tulpe"],["🎉","Party"],["🌠","Sternschnuppe"],["🪞","Spiegel"],["🏆","Pokal"],["✨","Funken"],["💫","Komet"],["🌟","Stern"],["💖","Glitzerherz"],["💜","Lila Herz"],["🧡","Oranges Herz"],["💙","Blaues Herz"],["💚","Grünes Herz"],["🌈","Regenbogen"],["🦄","Einhorn"],["🦚","Pfau"],["🦢","Schwan"],["🦋","Falter"],["🍭","Lutscher"],["🍬","Bonbon"],["🍩","Donut"],["🍓","Erdbeere"],["🔮","Zauberkugel"],["🧿","Glücksstein"],["🎵","Note"],["🎶","Melodie"],["👑","Goldkrone"],["🎁","Wunderbox"],["🎀","Schleife"],["🌺","Blüte"],["🌸","Blüte"],["⭐","Goldstern"],["🥇","Sieger"],["🎊","Konfetti"]]
+  ];
+
+  let stickerState = { totalStars: 0, activeBook: 0, unlocked: [[],[],[],[]] };
+  try {
+    const saved = JSON.parse(localStorage.getItem("lernzauber_stickers_v2") || "null");
+    if (saved && Array.isArray(saved.unlocked)) stickerState = saved;
+  } catch (_) {}
+
+  function saveStickers() {
+    try { localStorage.setItem("lernzauber_stickers_v2", JSON.stringify(stickerState)); } catch (_) {}
+  }
+  function addPoint() {
+    stickerState.totalStars++;
+    const arr = stickerState.unlocked[stickerState.activeBook];
+    if (stickerState.totalStars % 3 === 0 && arr.length < 48) {
+      const missing = [];
+      for (let i = 0; i < 48; i++) if (!arr.includes(i)) missing.push(i);
+      if (missing.length) arr.push(missing[Math.floor(Math.random() * missing.length)]);
+    }
+    saveStickers(); updateStickerLabels();
+  }
+  function updateStickerLabels() {
+    const cnt = stickerState.unlocked[stickerState.activeBook].length;
+    document.querySelectorAll(".lbl-sticker-count").forEach(el => { el.textContent = `${cnt} / 48`; });
+  }
+  function renderStickerPage() {
+    const tabs = document.getElementById("book-tabs"); tabs.innerHTML = "";
+    BOOK_TITLES.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.className = "book-tab " + (stickerState.activeBook === i ? "active" : "");
+      const cnt = stickerState.unlocked[i].length;
+      b.textContent = `Heft ${i + 1} (${cnt}/48)`;
+      b.addEventListener("click", () => { stickerState.activeBook = i; saveStickers(); renderStickerPage(); updateStickerLabels(); });
+      tabs.appendChild(b);
+    });
+    const bIdx = stickerState.activeBook, arr = stickerState.unlocked[bIdx];
+    document.getElementById("sticker-book-title").textContent = BOOK_TITLES[bIdx];
+    document.getElementById("sticker-book-count").textContent = `${arr.length} / 48 Sticker`;
+    const need = 3 - (stickerState.totalStars % 3);
+    document.getElementById("sticker-next-lbl").textContent = `Noch ${need} ★ bis zum nächsten Sticker!`;
+    document.getElementById("sticker-progress-fill").style.width = `${Math.round((arr.length / 48) * 100)}%`;
+    const grid = document.getElementById("sticker-grid-full"); grid.innerHTML = "";
+    BOOK_STICKERS[bIdx].forEach(([em, name], i) => {
+      const ok = arr.includes(i);
+      const d = document.createElement("div"); d.className = "sticker-card " + (ok ? "unlocked" : "locked");
+      d.innerHTML = `<div class="sc-em">${ok ? em : "?"}</div><div class="sc-lbl">${ok ? name : "#" + (i + 1)}</div>`;
+      grid.appendChild(d);
+    });
+  }
+  document.querySelectorAll("[data-open-stickers]").forEach(b => b.addEventListener("click", () => { renderStickerPage(); showScreen("screen-stickers"); }));
+  document.getElementById("btn-new-book").addEventListener("click", () => {
+    stickerState.activeBook = (stickerState.activeBook + 1) % 4; saveStickers(); renderStickerPage(); updateStickerLabels();
+  });
+  document.getElementById("btn-clear-book").addEventListener("click", () => {
+    stickerState.unlocked[stickerState.activeBook] = []; saveStickers(); renderStickerPage(); updateStickerLabels();
+  });
+  document.getElementById("btn-reset-progress").addEventListener("click", () => {
+    stickerState = { totalStars: 0, activeBook: 0, unlocked: [[],[],[],[]] }; saveStickers(); updateStickerLabels(); showBanner("Spielstand zurückgesetzt", true);
+  });
+
+  /* ==================== NAVIGATION, TON & VOLLBILD ==================== */
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active"); playTone("tap");
+  }
+  document.querySelectorAll("[data-goto]").forEach(btn => btn.addEventListener("click", () => showScreen(btn.dataset.goto)));
+  function syncSoundButtons() {
+    document.querySelectorAll(".btn-sound-toggle").forEach(b => { b.textContent = soundOn ? "Ton an" : "Ton aus"; });
+    const ib = document.getElementById("intro-sound-btn"); if (ib) ib.textContent = soundOn ? "Ton an 🔊" : "Ton aus 🔇";
+  }
+  document.querySelectorAll(".btn-sound-toggle").forEach(b => b.addEventListener("click", () => { soundOn = !soundOn; syncSoundButtons(); }));
+  document.getElementById("intro-sound-btn").addEventListener("click", e => { e.stopPropagation(); soundOn = !soundOn; syncSoundButtons(); });
+  function toggleFullscreen() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); } catch (_) {} }
+  document.querySelectorAll(".btn-fs-toggle").forEach(b => b.addEventListener("click", toggleFullscreen));
+  document.getElementById("intro-fs-btn").addEventListener("click", e => { e.stopPropagation(); toggleFullscreen(); });
+  document.getElementById("intro-file-btn").addEventListener("click", e => { e.stopPropagation(); document.getElementById("bg-file-input").click(); });
+  document.getElementById("bg-file-input").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const img = document.getElementById("intro-bg-img");
+    img.src = URL.createObjectURL(file);
+    img.style.display = "block";
+  });
+
+  /* ==================== 2,8-SEK. REGENBOGEN-STERNENSTRUDEL (AUCH DIREKT IM STARTBILDSCHIRM) ==================== */
+  let swirlRunning = false;
+  function drawStarShape(ctx, cx, cy, spikes, outerR, innerR, rot) {
+    let x = cx, y = cy;
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = rot + (i * Math.PI) / spikes;
+      x = cx + Math.cos(a) * r;
+      y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Hintergrund-Sternenstrudel, der direkt beim Öffnen des Startbildschirms sanft dreht
+  const introCanvas = document.getElementById("swirl-canvas");
+  let ambientSwirlId = null;
+  function startAmbientSwirl() {
+    if (!introCanvas || swirlRunning) return;
+    const introScreen = document.getElementById("screen-intro");
+    if (!introScreen || !introScreen.classList.contains("active")) return;
+    const ctx = introCanvas.getContext("2d");
+    introCanvas.width = window.innerWidth;
+    introCanvas.height = window.innerHeight;
+    introCanvas.style.display = "block";
+    const colors = ["#ff5c8a","#ff9e44","#ffe047","#4ade80","#38bdf8","#a78bfa","#f472b6"];
+    const stars = Array.from({length: 140}, (_, i) => ({
+      angle: (i * 0.45) + Math.random() * 0.3,
+      dist: 0.06 + (i / 140) * 0.92,
+      speed: 0.008 + Math.random() * 0.008,
+      size: 5 + Math.random() * 7,
+      rot: Math.random() * Math.PI,
+      color: colors[i % colors.length]
+    }));
+    function loop() {
+      if (swirlRunning || !introScreen.classList.contains("active")) return;
+      const w = introCanvas.width, h = introCanvas.height;
+      const cx = w / 2, cy = h / 2, maxR = Math.min(cx, cy) * 0.92;
+      ctx.clearRect(0, 0, w, h);
+      stars.forEach(st => {
+        st.angle += st.speed;
+        st.rot += 0.03;
+        const r = st.dist * maxR;
+        ctx.globalAlpha = 0.78;
+        ctx.fillStyle = st.color;
+        drawStarShape(ctx, cx + Math.cos(st.angle) * r, cy + Math.sin(st.angle) * r, 5, st.size, st.size * 0.48, st.rot);
+      });
+      ambientSwirlId = requestAnimationFrame(loop);
+    }
+    if (ambientSwirlId) cancelAnimationFrame(ambientSwirlId);
+    ambientSwirlId = requestAnimationFrame(loop);
+  }
+  window.addEventListener("resize", () => {
+    if (!swirlRunning && document.getElementById("screen-intro").classList.contains("active")) {
+      introCanvas.width = window.innerWidth;
+      introCanvas.height = window.innerHeight;
+    }
+  });
+  setTimeout(startAmbientSwirl, 60);
+
+  function launchFromIntro() {
+    if (swirlRunning) return;
+    swirlRunning = true;
+    if (ambientSwirlId) cancelAnimationFrame(ambientSwirlId);
+    playTone("ok");
+    const canvas = document.getElementById("swirl-canvas"), ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight; canvas.style.display = "block";
+    const cx = canvas.width / 2, cy = canvas.height / 2, colors = ["#ff5c8a","#ff9e44","#ffe047","#4ade80","#38bdf8","#a78bfa","#f472b6"];
+    const stars = Array.from({length: 210}, (_, i) => ({
+      angle: Math.random() * Math.PI * 2,
+      radius: 10 + Math.random() * Math.min(cx, cy) * 0.95,
+      speed: 0.045 + Math.random() * 0.055,
+      size: 5 + Math.random() * 8,
+      rot: Math.random() * Math.PI,
+      color: colors[i % colors.length]
+    }));
+    const start = performance.now();
+    function frame(now) {
+      const elapsed = now - start, p = Math.min(1, elapsed / 2800);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(st => {
+        st.angle += st.speed;
+        st.rot += 0.08;
+        const r = st.radius * (0.18 + p * 1.25);
+        ctx.globalAlpha = Math.max(0, 1 - Math.pow(p, 2.2));
+        ctx.fillStyle = st.color;
+        drawStarShape(ctx, cx + Math.cos(st.angle) * r, cy + Math.sin(st.angle) * r, 5, st.size * (1 + p * 0.6), st.size * 0.48 * (1 + p * 0.6), st.rot);
+      });
+      if (elapsed < 2800) requestAnimationFrame(frame);
+      else { canvas.style.display = "none"; swirlRunning = false; showScreen("screen-menu"); }
+    }
+    requestAnimationFrame(frame);
+  }
+  document.getElementById("screen-intro").addEventListener("click", launchFromIntro);
+  document.getElementById("btn-intro-weiter").addEventListener("click", e => { e.stopPropagation(); launchFromIntro(); });
+
+  document.querySelectorAll("[data-acc]").forEach(btn => btn.addEventListener("click", () => { document.getElementById(btn.dataset.acc).classList.toggle("open"); }));
+  function bindChipRow(rowId, attr, activeClass, onSelect) {
+    const row = document.getElementById(rowId); if (!row) return;
+    row.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+      row.querySelectorAll(".chip").forEach(c => c.classList.remove("active","active-green","active-pink","active-purple","active-orange"));
+      btn.classList.add(activeClass); onSelect(btn.getAttribute(attr));
+    }));
+  }
+  function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+  /* ==================== LESEN & RÄTSELN (PDF-GRUNDWORTSCHATZ) ==================== */
+  const EMOJI_MAP = {"Oma":"👵","Opa":"👴","Mama":"👩","Papa":"👨","Sofa":"🛋️","Auto":"🚗","Ball":"⚽","Buch":"📖","Bus":"🚌","Dach":"🏠","Eis":"🍦","Esel":"🫏","Fisch":"🐟","Fuß":"🦶","Haus":"🏠","Hose":"👖","Hut":"🎩","Igel":"🦔","Kind":"🧒","Kuli":"🖊️","Lampe":"💡","Maus":"🐭","Mond":"🌙","Mund":"👄","Nase":"👃","Nest":"🪺","Note":"🎵","Ofen":"🔥","Rose":"🌹","Saft":"🧃","Seil":"🪢","Stern":"⭐","Tasse":"☕","Tisch":"🪵","Tor":"🥅","Tür":"🚪","Wald":"🌲","Wolf":"🐺","Wurm":"🪱","Zug":"🚂","Uhr":"🕒","Baum":"🌳","Berg":"⛰️","Bild":"🖼️","Brot":"🍞","Hand":"✋","Hase":"🐰","Katze":"🐱","Milch":"🥛","Nacht":"🌃","Schule":"🏫","Sonne":"☀️","Wasser":"💧","Apfel":"🍎","Bär":"🐻","Blatt":"🍃","Brief":"✉️","Burg":"🏰","Fenster":"🪟","Hund":"🐶","Pferd":"🐴","Rad":"🚲","Schuh":"👟","Vogel":"🐦","Blumen":"🌸","Garten":"🌻","Musik":"🎶","Regen":"🌧️","Winter":"❄️","Bett":"🛏️","Brücke":"🌉","Feuer":"🔥","Stadt":"🏙️","Teller":"🍽️","Boot":"⛵","Schnee":"⛄","Stuhl":"🪑","Taxi":"🚕","See":"🌊","Meer":"🌊","Hahn":"🐓","Kaninchen":"🐇","Quelle":"💧"};
+  const RAW_WORDS = [
+    ...["ab","am","an","da","es","im","in","ja","ma","ne","ob","so","um","zu","Oma","Opa","Mama","Papa","Sofa","Auto","Ball","Buch","Bus","Dach","Eis","Esel","Fisch","Fuß","Haus","Hose","Hut","Igel","Kind","Kuli","Lampe","Maus","Mond","Mund","Nase","Nest","Note","Ofen","Rose","Saft","Seil","Stern","Tasse","Tisch","Tor","Tür","Wald","Wolf","Wurm","Zug"].map(t=>[t,"1-2","leicht","wort"]),
+    ...["aber","alle","als","auch","auf","aus","bei","bin","bis","blau","dann","das","der","die","doch","drei","du","ein","eine","er","erst","für","gut","hat","hier","ich","ihr","ist","kein","laut","lieb","mal","man","mein","mit","nach","neu","noch","nun","nur","rot","rund","sehr","sein","sich","sie","sind","Tag","Uhr","und","uns","von","vor","was","wir","wo","zwei"].map(t=>[t,"1-2","mittel","wort"]),
+    ...["Baum","Berg","Bild","Brot","essen","fahren","gehen","gern","groß","Hand","Hase","heute","Himmel","hoch","Jahr","kalt","Katze","klein","kommen","kurz","lachen","lesen","liegen","machen","Mädchen","malen","mehr","Milch","Mutter","Nacht","Name","nehmen","nicht","sagen","schauen","schön","Schule","sehen","sitzen","Sonne","spielen","stehen","Tier","viel","Vater","Wasser","weil","weiß","wieder","wollen","Zeit"].map(t=>[t,"1-2","schwer","wort"]),
+    ...["alt","Arm","Bein","Blumen","Boden","Bogen","Bruder","dunkel","Farbe","fragen","freuen","Garten","gelb","grün","helfen","holen","jung","kaufen","Kinder","lang","laufen","lernen","Luft","Mantel","Mensch","Monat","Morgen","Musik","offen","Pause","Platz","reden","Regen","rechnen","sauber","schlafen","schreiben","suchen","tragen","turnen","warm","weit","Wind","Winter","Woche","Wohnung"].map(t=>[t,"1-2","leicht","wort"]),
+    ...["Abend","Angst","Apfel","Bär","Blatt","brauchen","Brief","Burg","dich","dick","dort","draußen","Feld","Fenster","fertig","finden","fliegen","Freund","Geld","gesund","geben","genau","gleich","Gruß","haben","heiß","Herr","Hund","jeder","können","Korb","krank","Land","langsam","Leute","lieben","Lied","März","müde","Pferd","Rad","schließen","schnell","Schuh","schon","schwer","Straße","Stunde","Vogel","Weg","wenig","Wiese","ziehen"].map(t=>[t,"1-2","mittel","wort"]),
+    ...["alles","backen","Bett","besser","bisschen","bleiben","bringen","Brücke","denken","dürfen","echt","einfach","endlich","fallen","fehlen","Feuer","fressen","früher","ganz","gehören","genug","Geschichte","gestern","glücklich","hoffen","immer","jetzt","kennen","Klasse","klug","kochen","lassen","leicht","letzter","lustig","Mann","müssen","natürlich","nennen","öffnen","plötzlich","richtig","schicken","sollen","Sommer","sprechen","springen","Stadt","stellen","Stimme","Stück","Teller","treffen","trinken","vergessen","vielleicht","voll","warten","wissen","zählen","zurück","zusammen"].map(t=>[t,"1-2","schwer","wort"]),
+    ...["Adresse","Anfang","Antwort","Arbeit","Aufgabe","Ausflug","Bauer","beginnen","Beispiel","besuchen","deutlich","Dienstag","Donnerstag","eigentlich","einkaufen","erzählen","Ferien","Fleisch","Freitag","Frühling","Geburtstag","Gemeinde","Gemüse","Gesundheit","glauben","Grenze","Gruppe","Hälfte","Herbst","Hilfe","Hunger","Insel","Kalender","Kartoffel","Kette","Kirche","Kleidung","Klingel","König","Küche","leben","Lehrer","leider","Lösung","Maschine"].map(t=>[t,"3-4","leicht","wort"]),
+    ...["ahnen","ähnlich","bezahlen","Boot","Bühne","dehnen","drehen","ehrlich","erklären","Fehler","Gefühl","genießen","gefährlich","Haar","Hahn","Kaffee","Kaninchen","Kopf","kühl","Lohn","Meer","Mittwoch","Paar","paar","quaken","Quelle","ruhig","Saat","Schnee","schwach","See","sicher","stehlen","Stuhl","Taxi","Text","verlieren","verstehen","vorsichtig","wählen","wahr","wohl","zahlen","zehn"].map(t=>[t,"3-4","mittel","wort"]),
+    ...["älter","Ärger","ärgern","aufpassen","ausruhen","entschieden","entschuldigen","Ergebnis","erinnern","erschrecken","fleißig","fließen","friedlich","Fußboden","Gefäß","geradeaus","Gewitter","glänzen","grüßen","heißt","heißen","interessant","kämpfen","klettern","kräftig","lächeln","löschen","messen","Mittagessen","nützlich","prüfen","regnen","reißen","rückwärts","schließlich","Schlüssel","Schmutz","schrecklich","schwierig","Spaß","spazieren","spitze","streiten","stürzen","süß","trocken","verlassen","verletzen","vermissen","versuchen","wachsen","während","wechseln","weggehen","wichtig","wirklich","wünschen","zerbrechen","zufrieden"].map(t=>[t,"3-4","schwer","wort"]),
+    ...["Abenteuer","Achtung","Bewegung","Bildung","Dankbarkeit","dringend","Ehrlichkeit","Einladung","Entscheidung","Erfahrung","Erinnerung","Erlaubnis","Ernährung","freundlich","Freiheit","fröhlich","Gefangenschaft","Gelegenheit","Gemeinschaft","Gerechtigkeit","Gleichheit","gründlich","herrlich","Hoffnung","Krankheit","Landschaft","möglich","Müdigkeit","Nachricht","Ordnung","pünktlich","Richtung","Sicherheit","Schwierigkeit","Traurigkeit","Übung","Umgebung","Veränderung","Verbindung","Verantwortung","Vergangenheit","Wahrheit","Zeitung","Zukunft"].map(t=>[t,"3-4","leicht","wort"]),
+    ...["abgesehen","allerdings","bereits","besonders","bestätigen","bestimmt","betrachten","bezweifeln","dabei","dagegen","damals","dennoch","deshalb","deswegen","entgegen","entdecken","entwickeln","erfahren","ergreifen","erlauben","erreichen","erscheinen","erwarten","fast","insgesamt","inzwischen","manchmal","meistens","nämlich","niemals","nirgends","obwohl","seit","seitdem","sogar","sowieso","täglich","tatsächlich","trotzdem","übrigens","überhaupt","unbedingt","ungefähr","unterstützen","unterscheiden","untersuchen","vergleichen","verhalten","vermeiden","vermuten","versprechen","verwenden","verzeihen","voraus","vorbereiten","vorschlagen","vorstellen","weder","wenigstens","wiederholen","wider","zugleich","zunächst"].map(t=>[t,"3-4","mittel","wort"]),
+    ...["aktuell","Alphabet","Apotheke","Apparat","April","Atmosphäre","außergewöhnlich","Automatik","Bibliothek","Charakter","Computer","Datum","Diskussion","Dschungel","empfohlen","Energie","Enthusiast","entscheidend","Experiment","Familie","Fantasie","Fotograf","Galerie","Garage","Geheimnis","Gewissen","Gymnasium","Horizont","Hygiene","Idee","inklusive","Instrument","Interview","Kamera","Katastrophe","Kilometer","Komma","Konferenz","kontrollieren","Konzert","körperlich","Krankenhaus","kreativ","Kultur","Lexikon","Lineal","Material","Medizin","Melodie","Minute","Museum","nervös","offiziell","Operation","Orchester","Original","parallel","Patient","Person","Pflanze","Physik","Pilot","Planet","Polizei","Porträt","Position","praktisch","Präsident","Prinzip","Problem","Programm","Projekt","Prozent","Prüfung","Publikum","Qualität","Radiergummi","Rezept","Rhythmus","riskant","Schokolade","Sekunde","Signal","Situation","speziell","Sport","Start","Struktur","Studium","Symbol","System","Tabelle","Technik","Telefon","Temperatur","Termin","Theater","Thema","Theorie","Tipp","Toleranz","traditionell","Training","Transport","Tunnel","typisch","Universität","Urlaub","Version","Video","Vulkan","Werkstatt","Wissen","Wissenschaft","Zentrum","Zirkus","zuverlässig"].map(t=>[t,"3-4","schwer","wort"]),
+    ...["das rote Auto","der blaue Ball","die kleine Maus","ein altes Buch","am Bus","im Haus","an der Tür","mit dem Fuß","die Oma im Sofa","ein Igel im Wald","der Wurm am Hut","die Nase im Wind","ein Eis am Tor","die Tasse auf dem Tisch","der Saft im Glas","ein Esel am See","der Fisch im Netz","die Lampe an","ein Nest im Baum","im dunklen Garten","die blauen Blumen","ein warmer Mantel","ein langer Arm","die offene Tür","am frühen Morgen","im kalten Winter","auf dem weichen Boden","in der großen Wohnung","auf dem Sofa","in der Dose","bei Oma","bei Opa","am See","auf dem Arm","auf dem Rad"].map(t=>[t,"1-2","leicht","gruppe"]),
+    ...["ein guter Tag","die neue Uhr","mein alter Opa","auf dem runden Berg","vor der Tür","bei uns zu Hause","nach der Pause","unter dem blauen Himmel","mit dem roten Stift","zwei kleine Kinder","drei runde Bälle","laut rufen","lieb sein","neu malen","rot anmalen","gut essen","sehr schön","ein rundes Tor","für dich und mich","bei mir"].map(t=>[t,"1-2","mittel","gruppe"]),
+    ...["ein großer Baum","die kleine Katze","ein schönes Bild","frisches Brot essen","kalte Milch trinken","in der Schule sitzen","im klaren Wasser spielen","in der dunklen Nacht","mit der Mutter lesen","neben dem Vater stehen","heute viel lachen","wieder nach Hause gehen","ein kurzes Lied singen","hoch in die Luft schauen","einen langen Namen schreiben","Zeit haben","ein guter Freund","der lange Brief","das schnelle Pferd","ein rotes Rad","die breite Straße","der blaue Korb","ein grünes Blatt","auf dem freien Feld","vor dem hohen Fenster","mit viel Geld","durch den tiefen Wald","ein heißer Tag","müde Beine","gesunde Äpfel","auf der alten Brücke","in der zweiten Klasse","eine lustige Geschichte","ein heißes Feuer","in der großen Stadt","eine laute Stimme","die richtige Antwort","zusammen spielen"].map(t=>[t,"1-2","schwer","gruppe"]),
+    ...["die neue Adresse","am Anfang der Stunde","eine klare Antwort","eine schwere Aufgabe","ein schöner Ausflug","frisches Gemüse","ein großer Geburtstag","gute Gesundheit","eine kleine Gruppe","die halbe Insel","im neuen Kalender","bunte Kleidung","in der großen Küche","eine gute Lösung","eine laute Maschine","ein spannendes Abenteuer","eine wichtige Entscheidung","eine gute Erfahrung","eine schöne Erinnerung","eine nette Einladung","eine starke Gemeinschaft","eine weite Landschaft","eine wichtige Nachricht","große Verantwortung","eine sichere Zukunft"].map(t=>[t,"3-4","leicht","gruppe"]),
+    ...["ein schnelles Boot","auf der hohen Bühne","eine ehrliche Meinung","ein schönes Gefühl","langes Haar","am weiten Meer","ein weißer See","im tiefen Schnee","ein kleiner Stuhl","ein gelbes Taxi","ein langer Text","eine klare Quelle","ein Paar Schuhe","ein paar Minuten","eine ruhige Stunde","vorsichtig fahren","besonders wichtig","dennoch sicher","endlich fertig","manchmal schwierig","meistens richtig","niemals vergessen","trotzdem freundlich","genau vergleichen","sorgfältig untersuchen","freundlich verzeihen"].map(t=>[t,"3-4","mittel","gruppe"]),
+    ...["ein wichtiges Ergebnis","ein starkes Gewitter","ein fleißiger Schüler","ein friedliches Dorf","ein nützliches Werkzeug","ein kräftiger Wind","ein schmutziger Schlüssel","ein heißes Mittagessen","eine schwierige Aufgabe","ein interessantes Buch","vorsichtig klettern","rückwärts gehen","eine ruhige Atmosphäre","eine große Bibliothek","ein moderner Computer","eine lange Diskussion","ein spannendes Experiment","eine kreative Fantasie","ein erfahrener Fotograf","ein großes Geheimnis","eine gute Hygiene","eine interessante Idee","ein musikalisches Instrument","ein aktuelles Interview","eine moderne Kamera","ein langes Konzert","eine neue Medizin","eine schöne Melodie","ein großes Orchester","eine wichtige Prüfung","eine klare Struktur","eine hohe Temperatur","ein neues Projekt"].map(t=>[t,"3-4","schwer","gruppe"]),
+    ...["Das ist ein Auto.","Der Ball ist rot.","Die Maus ist da.","Opa ist im Haus.","Mama hat ein Buch.","Der Igel ist im Wald.","Das Eis ist kalt.","Der Fisch ist im See.","Das Seil ist lang.","Die Tasse ist auf dem Tisch.","Der Hund ist am Tor.","Der Wolf ist groß.","Die Hose ist blau.","Die Oma ruft.","Der Esel geht.","Die Kinder laufen im Garten.","Der Winter ist kalt und windig.","Mein Bruder kauft einen blauen Mantel.","Am Morgen scheint die Sonne warm.","Die Blumen blühen auf der Wiese."].map(t=>[t,"1-2","leicht","satz"]),
+    ...["Ich bin in der Schule.","Wir haben heute ein neues Buch.","Du hast zwei blaue Stifte.","Mein Opa hat eine alte Uhr.","Es ist ein guter Tag.","Die Kinder sind laut.","Ein runder Ball liegt im Gras.","Das Licht ist aus.","Wir gehen nach Hause.","Ich mag das rote Sofa.","Wo ist mein Hut?","Das Pferd läuft schnell über das grüne Feld.","Auf der breiten Straße fahren viele Autos.","Mein Rad steht vor dem Fenster.","Der Hund liegt müde im Korb.","Die Sonne ist im Sommer sehr heiß.","Ich esse gern einen roten Apfel."].map(t=>[t,"1-2","mittel","satz"]),
+    ...["Die kleine Katze sitzt in der Sonne.","Wir spielen gern im Wald.","Die Mutter kauft frisches Brot und kalte Milch.","Heute fahren wir mit dem Zug.","Das Mädchen malt ein schönes Bild.","Der Vater liest ein Buch vor.","In der Nacht ist der Himmel dunkel.","Die Kinder lachen viel und sind froh.","Der Hase rennt schnell über das Feld.","Im Sommer backen wir oft einen Kuchen.","Die Kinder treffen sich an der alten Brücke.","Gestern war ich mit meiner Klasse in der Stadt.","Plötzlich fing es an zu regnen.","Die Geschichte war wirklich sehr lustig."].map(t=>[t,"1-2","schwer","satz"]),
+    ...["Am Freitag machen wir einen Ausflug in die Natur.","Die Aufgabe war am Anfang ziemlich schwer.","Zum Geburtstag bekomme ich ein neues Buch.","Auf dem Kalender stehen alle Ferien.","Ich kenne die richtige Lösung der Aufgabe.","Die Wanderung in den Bergen war ein echtes Abenteuer.","Für eine gute Gesundheit sind Bewegung und gesunde Ernährung sehr wichtig."].map(t=>[t,"3-4","leicht","satz"]),
+    ...["Auf dem weiten Meer fährt ein großes Boot.","Im Winter liegt hoher Schnee auf den Bergen.","Die Quelle im Wald hat klares, kühles Wasser.","Der Lehrer erklärt den Fehler ganz ruhig und ehrlich.","Wir nehmen heute das Taxi zum Bahnhof.","Obwohl es stark regnete, machten wir trotzdem einen langen Spaziergang.","Bitte vergleicht eure Ergebnisse, bevor ihr sie abgebt."].map(t=>[t,"3-4","mittel","satz"]),
+    ...["Während des Gewitters bleiben wir lieber im Haus.","Die fleißigen Kinder haben ein tolles Ergebnis erzielt.","Bitte entschuldige, dass ich dich erschreckt habe.","In der Bibliothek gibt es viele interessante Bücher und ein modernes Lexikon.","Das Orchester spielte im Konzert eine wunderschöne Melodie.","Bei unserem Experiment in der Schule haben wir wichtige Beobachtungen gemacht."].map(t=>[t,"3-4","schwer","satz"]),
+    ["Die kleine Maus Mia wohnt in einem warmen Haus. Jeden Morgen sucht sie im Garten ein Stück Käse. Danach spielt sie mit ihrem Freund, dem Igel, unter dem großen Apfelbaum.","1-2","mittel","geschichte"],
+    ["Heute ist ein sonniger Tag. Tom und Lea fahren mit dem Fahrrad in den Wald. Dort sehen sie ein schnelles Reh und viele bunte Blumen. Am Abend essen alle zusammen ein leckeres Eis.","1-2","mittel","geschichte"],
+    ["Oma backt am Sonntag einen großen Kuchen. Die ganze Familie sitzt gemütlich am Tisch und lacht laut. Zum Schluss liest Opa eine lustige Geschichte vor.","1-2","leicht","geschichte"],
+    ["Am Freitag unternimmt unsere Klasse einen spannenden Ausflug an den See. Mit dem Boot fahren wir über das klare Wasser und beobachten die Enten am Ufer.","3-4","leicht","geschichte"],
+    ["In der großen Bibliothek entdeckt Jonas ein altes Buch über das Weltall. Er liest über Planeten, Raketen und mutige Astronauten.","3-4","mittel","geschichte"],
+    ["Das Orchester stimmt im Konzertsaal seine Instrumente. Als die Melodie beginnt, wird es im Publikum ganz still.","3-4","schwer","geschichte"]
+  ];
+  const READ_DATA = [], seenR = new Set();
+  for (const [text, grade, level, type] of RAW_WORDS) {
+    const k = text.toLowerCase() + "|" + type; if (seenR.has(k)) continue; seenR.add(k);
+    READ_DATA.push({ text, grade, level, type, emoji: EMOJI_MAP[text] || "" });
+  }
+  const ALPHABET = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","ä","ö","ü","ß"];
+  const DIGRAPHS = ["ch","sch","ck","eu","äu","ei","au","ie","sp","st","tz","pf","qu","ng","nk"];
+  const activeLetters = new Set(ALPHABET), activeDigraphs = new Set(DIGRAPHS);
+  const readCfg = { mode: "card", type: "wort", grade: "all", level: "all", font: "print", syl: false };
+
+  function passesStrictFilter(text) {
+    const lower = text.toLowerCase(), clean = lower.replace(/[^a-zäöüß]/g, "");
+    if (!clean.length) return false;
+    for (let i = 0; i < clean.length; i++) if (!activeLetters.has(clean[i])) return false;
+    for (const dg of DIGRAPHS) if (!activeDigraphs.has(dg) && lower.includes(dg)) return false;
+    return true;
+  }
+  function getFilteredReadPool() {
+    return READ_DATA.filter(item => (readCfg.type==="all"||item.type===readCfg.type) && (readCfg.grade==="all"||item.grade===readCfg.grade) && (readCfg.level==="all"||item.level===readCfg.level) && passesStrictFilter(item.text));
+  }
+  function updateReadHits() {
+    const n = getFilteredReadPool().length;
+    document.getElementById("read-hit-badge").textContent = `${n} Treffer`;
+    document.getElementById("read-hit-acc").textContent = String(n);
+  }
+  function buildFilterGrids() {
+    const lg = document.getElementById("letter-grid"); lg.innerHTML = "";
+    ALPHABET.forEach(ch => {
+      const b = document.createElement("button"); b.className = "letter-btn " + (activeLetters.has(ch) ? "on" : ""); b.textContent = ch.toUpperCase();
+      b.addEventListener("click", () => { activeLetters.has(ch) ? activeLetters.delete(ch) : activeLetters.add(ch); b.classList.toggle("on", activeLetters.has(ch)); updateReadHits(); });
+      lg.appendChild(b);
+    });
+    const dg = document.getElementById("digraph-grid"); dg.innerHTML = "";
+    DIGRAPHS.forEach(d => {
+      const b = document.createElement("button"); b.className = "letter-btn " + (activeDigraphs.has(d) ? "on" : ""); b.textContent = d;
+      b.addEventListener("click", () => { activeDigraphs.has(d) ? activeDigraphs.delete(d) : activeDigraphs.add(d); b.classList.toggle("on", activeDigraphs.has(d)); updateReadHits(); });
+      dg.appendChild(b);
+    });
+  }
+  document.getElementById("btn-letters-all").addEventListener("click", () => { ALPHABET.forEach(c=>activeLetters.add(c)); DIGRAPHS.forEach(d=>activeDigraphs.add(d)); buildFilterGrids(); updateReadHits(); });
+  document.getElementById("btn-letters-none").addEventListener("click", () => { activeLetters.clear(); activeDigraphs.clear(); buildFilterGrids(); updateReadHits(); });
+  bindChipRow("read-mode-row",  "data-rmode",  "active-green",  v => { readCfg.mode = v; });
+  bindChipRow("read-type-row",  "data-rtype",  "active",        v => { readCfg.type = v; updateReadHits(); });
+  bindChipRow("read-grade-row", "data-grade",  "active-pink",   v => { readCfg.grade = v; updateReadHits(); });
+  bindChipRow("read-level-row", "data-rlevel", "active-purple", v => { readCfg.level = v; updateReadHits(); });
+  bindChipRow("font-row",       "data-font",   "active-green",  v => { readCfg.font = v; });
+  bindChipRow("syl-row",        "data-syl",    "active-purple", v => { readCfg.syl = v === "1"; });
+
+  let readDeck = [], readTaskNum = 0, readScore = 0;
+  function formatWordHtml(text) {
+    if (!readCfg.syl) return text;
+    return text.split(" ").map(w => {
+      const parts = w.match(/[^aeiouyäöüAEIOUYÄÖÜ]*[aeiouyäöüAEIOUYÄÖÜ]+(?:[^aeiouyäöüAEIOUYÄÖÜ](?![aeiouyäöüAEIOUYÄÖÜ]))?/g) || [w];
+      return parts.map((p,i)=>`<span class="${i%2===0?"syl-blue":"syl-red"}">${p}</span>`).join("");
+    }).join(" ");
+  }
+  function nextReadTask() {
+    const pool = getFilteredReadPool(), stage = document.getElementById("read-play-stage");
+    if (!pool.length) { stage.innerHTML = `<div class="task-card"><p class="task-prompt">Keine passenden Treffer. Bitte mehr Buchstaben oder Lautgruppen aktivieren!</p><button class="top-btn btn-purple" data-goto="screen-read-setup">← Einstellungen</button></div>`; return; }
+    if (!readDeck.length) readDeck = shuffle(pool);
+    const item = readDeck.pop(); readTaskNum++;
+    document.getElementById("read-task-pill").textContent = `Aufgabe ${readTaskNum}`;
+    document.getElementById("read-score-pill").textContent = `⭐ ${readScore}`;
+    const fontCls = readCfg.font==="school"?"font-school":readCfg.font==="va"?"font-va":readCfg.font==="upper"?"font-upper":readCfg.font==="lower"?"font-lower":"";
+    stage.innerHTML = `
+      <div class="read-top-controls">
+        ${item.emoji ? `<div class="read-img-box" id="read-emoji">${item.emoji}</div><button type="button" class="btn-show-img" id="btn-toggle-img">🖼️ Bild zeigen</button>` : ""}
+        <button type="button" class="btn-speak" id="btn-read-speak">🔊 Vorlesen</button>
+      </div>
+      <div class="task-card">
+        <p class="task-prompt">Lies laut vor!</p>
+        <div class="task-word ${fontCls}${item.type==="geschichte"?" story-text":""}">${formatWordHtml(item.text)}</div>
+      </div>
+      <div class="read-actions-outside">
+        <button type="button" class="btn-judge retry" id="btn-read-wrong">↻ Nochmal üben</button>
+        <button type="button" class="btn-judge right" id="btn-read-right">★ Richtig gelesen!</button>
+      </div>`;
+    const ib = document.getElementById("btn-toggle-img"); if (ib) ib.addEventListener("click", () => { const em = document.getElementById("read-emoji"); em.style.display = em.style.display==="block"?"none":"block"; });
+    document.getElementById("btn-read-speak").addEventListener("click", () => speakText(item.text));
+    document.getElementById("btn-read-wrong").addEventListener("click", triggerSpiralSad);
+    document.getElementById("btn-read-right").addEventListener("click", () => { readScore++; addPoint(); triggerStarRain(); setTimeout(nextReadTask, 750); });
+  }
+  document.getElementById("btn-start-read").addEventListener("click", () => { readDeck=[]; readTaskNum=0; readScore=0; showScreen("screen-read-play"); nextReadTask(); });
+
+  /* ==================== DER, DIE, DAS? (MIT THEMEN) ==================== */
+  const ART_WORDS = [
+    ["Hund","der","leicht","🐶","tiere"],["Katze","die","leicht","🐱","tiere"],["Maus","die","leicht","🐭","tiere"],["Hase","der","leicht","🐰","tiere"],["Bär","der","leicht","🐻","tiere"],["Fisch","der","leicht","🐟","tiere"],["Vogel","der","leicht","🐦","tiere"],["Pferd","das","leicht","🐴","tiere"],["Esel","der","leicht","🫏","tiere"],["Igel","der","leicht","🦔","tiere"],["Kuh","die","leicht","🐮","tiere"],["Schaf","das","leicht","🐑","tiere"],["Ente","die","leicht","🦆","tiere"],["Eule","die","leicht","🦉","tiere"],["Biene","die","leicht","🐝","tiere"],["Schmetterling","der","schwer","🦋","tiere"],
+    ["Apfel","der","leicht","🍎","essen"],["Brot","das","leicht","🍞","essen"],["Eis","das","leicht","🍦","essen"],["Butter","die","mittel","🧈","essen"],["Käse","der","mittel","🧀","essen"],["Erdbeere","die","mittel","🍓","essen"],["Kirsche","die","mittel","🍒","essen"],["Gurke","die","mittel","🥒","essen"],["Obst","das","mittel","🍇","essen"],["Milch","die","leicht","🥛","essen"],["Saft","der","leicht","🧃","essen"],["Kuchen","der","mittel","🎂","essen"],
+    ["Baum","der","leicht","🌳","natur"],["Blume","die","leicht","🌸","natur"],["Rose","die","leicht","🌹","natur"],["Blatt","das","mittel","🍃","natur"],["Wald","der","leicht","🌲","natur"],["Wiese","die","leicht","🌿","natur"],["Sonne","die","leicht","☀️","natur"],["Mond","der","leicht","🌙","natur"],["Wolke","die","leicht","☁️","natur"],["Regen","der","mittel","🌧️","natur"],["Schnee","der","mittel","⛄","natur"],["Winter","der","mittel","❄️","natur"],["Wasser","das","leicht","💧","natur"],["Gewitter","das","schwer","⛈️","natur"],
+    ["Auto","das","leicht","🚗","alltag"],["Ball","der","leicht","⚽","alltag"],["Bett","das","leicht","🛏️","alltag"],["Buch","das","leicht","📖","alltag"],["Bus","der","leicht","🚌","alltag"],["Haus","das","leicht","🏠","alltag"],["Hose","die","leicht","👖","alltag"],["Hut","der","leicht","🎩","alltag"],["Lampe","die","leicht","💡","alltag"],["Schule","die","leicht","🏫","alltag"],["Sofa","das","leicht","🛋️","alltag"],["Stuhl","der","leicht","🪑","alltag"],["Tasse","die","leicht","☕","alltag"],["Tisch","der","leicht","🪵","alltag"],["Tür","die","leicht","🚪","alltag"],["Uhr","die","leicht","🕒","alltag"],["Zug","der","leicht","🚂","alltag"],["Brief","der","mittel","✉️","alltag"],["Fahrrad","das","mittel","🚲","alltag"],["Fenster","das","mittel","🪟","alltag"],["Flugzeug","das","mittel","✈️","alltag"],["Schlüssel","der","mittel","🔑","alltag"],["Schere","die","mittel","✂️","alltag"],["Computer","der","schwer","💻","alltag"],["Kamera","die","schwer","📷","alltag"],["Bibliothek","die","schwer","🏛️","alltag"],["Instrument","das","schwer","🎺","alltag"]
+  ];
+  let artTheme = "all", artLevel = "all", artDeck = [], artTaskNum = 0, artScore = 0;
+  function getArtPool() { return ART_WORDS.filter(w => (artTheme==="all"||w[4]===artTheme) && (artLevel==="all"||w[2]===artLevel)); }
+  function updateArtHits() { document.getElementById("art-hit-badge").textContent = `${getArtPool().length} Wörter`; }
+  bindChipRow("art-theme-row", "data-atheme", "active-pink", v => { artTheme = v; updateArtHits(); });
+  bindChipRow("art-level-row", "data-alevel", "active-pink", v => { artLevel = v; updateArtHits(); });
+  function nextArtTask() {
+    const pool = getArtPool(); if (!pool.length) return;
+    if (!artDeck.length) artDeck = shuffle(pool);
+    const [word, article, , emoji] = artDeck.pop(); artTaskNum++;
+    document.getElementById("art-task-pill").textContent = `Aufgabe ${artTaskNum}`;
+    document.getElementById("art-score-pill").textContent = `⭐ ${artScore}`;
+    const stage = document.getElementById("art-play-stage");
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">Welcher Artikel passt?</p><div class="task-emoji">${emoji}</div><div class="task-word">${word}</div></div><div class="opt-grid cols-3"><button class="opt-btn art-der" data-a="der">der</button><button class="opt-btn art-die" data-a="die">die</button><button class="opt-btn art-das" data-a="das">das</button></div>`;
+    stage.querySelectorAll("[data-a]").forEach(btn => btn.addEventListener("click", () => {
+      if (btn.dataset.a === article) { artScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextArtTask, 750); }
+      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+    }));
+  }
+  document.getElementById("btn-start-art").addEventListener("click", () => { artDeck=[]; artTaskNum=0; artScore=0; showScreen("screen-art-play"); nextArtTask(); });
+
+  /* ==================== BILDER-MEMORY (THEMEN + GROSSE KARTEN) ==================== */
+  const MEM_THEMES = {
+    tiere: ["🐶","🐱","🐰","🐻","🐼","🦁","🐴","🐮","🐷","🐑","🐘","🦒","🦔","🦌","🐓","🦆","🦉","🐧","🐸","🐢","🐟","🐳","🦀","🐌","🦋","🐞","🐝","🐵","🦓","🦘"],
+    natur: ["🌸","🌻","🌹","🌷","🍀","🌲","🌳","🌴","☀️","🌙","🌈","⛄","🍎","🍐","🍌","🍓","🍒","🍇","🍉","🍍","🍋","🍊","🥝","🥕","🌽","🥦","🍄","🍁","🌼","🌵"],
+    alltag:["🚗","🚀","⛵","🚲","🎈","🎂","⚽","🎸","🎨","📚","🧸","🏠","🚌","🚂","✈️","🎁","🍦","🧁","🍕","🪑","🛏️","💡","🔑","🎒","👟","🎩","📷","☎️","⏰","🧩"]
+  };
+  const ALL_MEM = [...MEM_THEMES.tiere, ...MEM_THEMES.natur, ...MEM_THEMES.alltag];
+  let memCfg = { players: 1, pairs: 10, theme: "all", name1: "Spieler 1", name2: "Spieler 2" };
+  try { memCfg.name1 = localStorage.getItem("lz_mem_n1") || "Spieler 1"; memCfg.name2 = localStorage.getItem("lz_mem_n2") || "Spieler 2"; } catch (_) {}
+  document.getElementById("mem-name-1").value = memCfg.name1; document.getElementById("mem-name-2").value = memCfg.name2;
+  bindChipRow("mem-pair-row", "data-pairs", "active-orange", v => { memCfg.pairs = Number(v); });
+  bindChipRow("mem-theme-row", "data-mtheme", "active", v => { memCfg.theme = v; });
+  bindChipRow("mem-player-row", "data-mp", "active-purple", v => { memCfg.players = Number(v); });
+
+  let memDeck = [], memFlipped = [], memLocked = false, memMoves = 0, memTurn = 0, memScores = [0,0];
+  function renderMemBar() {
+    document.getElementById("mem-moves-pill").textContent = `Züge: ${memMoves}`;
+    document.getElementById("mem-goal-lbl").textContent = `Finde alle ${memCfg.pairs} Paare!`;
+    const bar = document.getElementById("mem-player-bar");
+    bar.innerHTML = memCfg.players === 1
+      ? `<span class="mem-pill active">${memCfg.name1}: ${memScores[0]} Paare</span>`
+      : `<span class="mem-pill ${memTurn===0?"active":""}">${memCfg.name1}: ${memScores[0]}</span><span class="mem-pill ${memTurn===1?"active":""}">${memCfg.name2}: ${memScores[1]}</span>`;
+  }
+  function layoutMemGrid() {
+    const grid = document.getElementById("mem-grid"), total = memDeck.length; if (!total) return;
+    const w = grid.parentElement.clientWidth - 12, h = grid.parentElement.clientHeight - 12, isLand = w >= h;
+    const cols = total===20 ? (isLand?5:4) : total===40 ? (isLand?8:5) : (isLand?10:6);
+    const rows = Math.ceil(total / cols), gap = 8;
+    const cw = Math.floor((w - gap*(cols-1)) / cols), ch = Math.floor((h - gap*(rows-1)) / rows);
+    const cardW = Math.max(38, cw), cardH = Math.max(38, ch);
+    const minSide = Math.min(cardW, cardH);
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    grid.style.setProperty("--mem-emoji-size", Math.floor(minSide * 0.56) + "px");
+  }
+  function startMemory() {
+    memCfg.name1 = document.getElementById("mem-name-1").value.trim() || "Spieler 1";
+    memCfg.name2 = document.getElementById("mem-name-2").value.trim() || "Spieler 2";
+    try { localStorage.setItem("lz_mem_n1", memCfg.name1); localStorage.setItem("lz_mem_n2", memCfg.name2); } catch (_) {}
+    const pool = memCfg.theme === "all" ? ALL_MEM : MEM_THEMES[memCfg.theme];
+    const icons = shuffle(pool).slice(0, memCfg.pairs);
+    memDeck = shuffle(icons.concat(icons)).map((em, idx) => ({ id: idx, em, open: false, matched: false }));
+    memFlipped=[]; memLocked=false; memMoves=0; memTurn=0; memScores=[0,0];
+    showScreen("screen-memory-play"); renderMemBar();
+    const grid = document.getElementById("mem-grid"); grid.innerHTML = "";
+    memDeck.forEach((c, i) => {
+      const btn = document.createElement("button"); btn.className = "mem-card";
+      btn.innerHTML = `<div class="mem-inner"><div class="mem-face mem-back">✦</div><div class="mem-face mem-front"><span class="mem-emoji">${c.em}</span></div></div>`;
+      btn.addEventListener("click", () => onMemClick(i, btn)); grid.appendChild(btn);
+    });
+    requestAnimationFrame(layoutMemGrid);
+  }
+  function onMemClick(i, btn) {
+    if (memLocked || memDeck[i].open || memDeck[i].matched) return;
+    playTone("tap"); memDeck[i].open = true; btn.classList.add("flipped"); memFlipped.push({i,btn});
+    if (memFlipped.length < 2) return;
+    memMoves++; const [a,b] = memFlipped;
+    if (memDeck[a.i].em === memDeck[b.i].em) {
+      memDeck[a.i].matched = memDeck[b.i].matched = true; a.btn.classList.add("matched"); b.btn.classList.add("matched");
+      memScores[memTurn]++; addPoint(); playTone("ok"); memFlipped=[]; renderMemBar();
+    } else {
+      memLocked = true; playTone("bad");
+      setTimeout(() => {
+        memDeck[a.i].open = memDeck[b.i].open = false; a.btn.classList.remove("flipped"); b.btn.classList.remove("flipped");
+        memFlipped=[]; if (memCfg.players===2) memTurn = memTurn===0?1:0; memLocked=false; renderMemBar();
+      }, 950);
+    }
+  }
+  document.getElementById("btn-start-mem").addEventListener("click", startMemory);
+  document.getElementById("btn-mem-p1-switch").addEventListener("click", () => { memCfg.players=1; memTurn=0; renderMemBar(); });
+  document.getElementById("btn-mem-p2-switch").addEventListener("click", () => { memCfg.players=2; renderMemBar(); });
+  window.addEventListener("resize", () => { if (document.getElementById("screen-memory-play").classList.contains("active")) layoutMemGrid(); });
+
+  /* ==================== UHR-ZAUBER ==================== */
+  let clockMode = "read", clockLevel = "leicht", clockTaskNum = 0, clockScore = 0;
+  bindChipRow("clock-mode-row", "data-cmode", "active-purple", v => { clockMode = v; });
+  bindChipRow("clock-level-row", "data-clevel", "active-green", v => { clockLevel = v; });
+  function drawClockSvg(h, m) {
+    const minAng = m*6, hrAng = (h%12)*30 + m*0.5; let nums = "";
+    for (let i = 1; i <= 12; i++) { const a = (i*30-90)*Math.PI/180; nums += `<text x="${100+Math.cos(a)*74}" y="${100+Math.sin(a)*74}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="900" fill="#2e1065">${i}</text>`; }
+    return `<svg viewBox="0 0 200 200" width="210" height="210"><circle cx="100" cy="100" r="92" fill="#fff" stroke="#a855f7" stroke-width="8"/>${nums}<line x1="100" y1="100" x2="${100+Math.sin(hrAng*Math.PI/180)*46}" y2="${100-Math.cos(hrAng*Math.PI/180)*46}" stroke="#e11d48" stroke-width="7" stroke-linecap="round"/><line x1="100" y1="100" x2="${100+Math.sin(minAng*Math.PI/180)*66}" y2="${100-Math.cos(minAng*Math.PI/180)*66}" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#2e1065"/></svg>`;
+  }
+  function fmtTime(h, m) { return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")} Uhr`; }
+  function nextClockTask() {
+    clockTaskNum++; document.getElementById("clock-task-pill").textContent = `Aufgabe ${clockTaskNum}`; document.getElementById("clock-score-pill").textContent = `⭐ ${clockScore}`;
+    const lvl = clockLevel === "all" ? ["leicht","mittel","schwer"][Math.floor(Math.random()*3)] : clockLevel;
+    const h = 1+Math.floor(Math.random()*12), m = lvl==="leicht"?0:lvl==="mittel"?[0,15,30,45][Math.floor(Math.random()*4)]:Math.floor(Math.random()*12)*5;
+    const correct = fmtTime(h, m), opts = new Set([correct]);
+    while (opts.size < 4) opts.add(fmtTime(1+Math.floor(Math.random()*12), lvl==="leicht"?0:lvl==="mittel"?[0,15,30,45][Math.floor(Math.random()*4)]:Math.floor(Math.random()*12)*5));
+    const prompt = (clockMode==="story" || (clockMode==="mix" && Math.random()<0.4)) ? "Tim schaut auf die Uhr: Wie spät ist es?" : "Wie spät ist es?";
+    const stage = document.getElementById("clock-play-stage");
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">${prompt}</p>${drawClockSvg(h,m)}</div><div class="opt-grid">${shuffle(Array.from(opts)).map(o=>`<button class="opt-btn" data-t="${o}">${o}</button>`).join("")}</div>`;
+    stage.querySelectorAll("[data-t]").forEach(btn => btn.addEventListener("click", () => {
+      if (btn.dataset.t === correct) { clockScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextClockTask, 750); }
+      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+    }));
+  }
+  document.getElementById("btn-start-clock").addEventListener("click", () => { clockTaskNum=0; clockScore=0; showScreen("screen-clock-play"); nextClockTask(); });
+
+  /* ==================== WOCHEN- & JAHRES-REISE ==================== */
+  const CAL_QS = [
+    ["Welcher Tag kommt nach Montag?","Dienstag",["Mittwoch","Sonntag","Freitag"],"woche"],
+    ["Welcher Tag kommt vor Samstag?","Freitag",["Donnerstag","Sonntag","Dienstag"],"woche"],
+    ["Welcher Tag kommt nach Mittwoch?","Donnerstag",["Dienstag","Samstag","Montag"],"woche"],
+    ["Wie viele Tage hat eine Woche?","7",["5","6","10"],"woche"],
+    ["Welcher Monat kommt nach März?","April",["Februar","Mai","Juni"],"monat"],
+    ["Welcher Monat kommt nach Oktober?","November",["September","Dezember","August"],"monat"],
+    ["Wie viele Monate hat ein Jahr?","12",["10","11","14"],"monat"],
+    ["In welcher Jahreszeit fällt oft Schnee?","Winter",["Sommer","Frühling","Herbst"],"monat"],
+    ["In welcher Jahreszeit werden die Blätter bunt?","Herbst",["Frühling","Winter","Sommer"],"monat"],
+    ["Welcher Monat ist der erste im Jahr?","Januar",["Dezember","Februar","März"],"monat"]
+  ];
+  let calLevel = "all", calTaskNum = 0, calScore = 0, calDeck = [];
+  bindChipRow("cal-level-row", "data-cal", "active-green", v => { calLevel = v; });
+  function nextCalTask() {
+    const pool = CAL_QS.filter(q => calLevel==="all"||q[3]===calLevel);
+    if (!calDeck.length) calDeck = shuffle(pool);
+    const [q, correct, wrongs] = calDeck.pop(); calTaskNum++;
+    document.getElementById("cal-task-pill").textContent = `Aufgabe ${calTaskNum}`; document.getElementById("cal-score-pill").textContent = `⭐ ${calScore}`;
+    const stage = document.getElementById("cal-play-stage");
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">${q}</p></div><div class="opt-grid">${shuffle([correct,...wrongs]).map(o=>`<button class="opt-btn" data-c="${o}">${o}</button>`).join("")}</div>`;
+    stage.querySelectorAll("[data-c]").forEach(btn => btn.addEventListener("click", () => {
+      if (btn.dataset.c === correct) { calScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextCalTask, 750); }
+      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+    }));
+  }
+  document.getElementById("btn-start-cal").addEventListener("click", () => { calDeck=[]; calTaskNum=0; calScore=0; showScreen("screen-cal-play"); nextCalTask(); });
+
+  /* ==================== RECHEN-SPASS (7 ZAHLENRÄUME & ZÜ) ==================== */
+  let mathOp = "plus", mathLevel = "10", mathTaskNum = 0, mathScore = 0;
+  bindChipRow("math-op-row", "data-mop", "active", v => { mathOp = v; });
+  bindChipRow("math-level-row", "data-mlevel", "active-green", v => { mathLevel = v; });
+  function makeMathTask() {
+    const plus = mathOp==="plus" ? true : mathOp==="minus" ? false : Math.random()<0.5;
+    const max = mathLevel==="10"?10:mathLevel.startsWith("20")?20:mathLevel==="30"?30:mathLevel==="50"?50:100;
+    let a=0, b=0;
+    for (let k = 0; k < 60; k++) {
+      a = 1+Math.floor(Math.random()*max); b = 1+Math.floor(Math.random()*Math.min(max, 25));
+      if (plus) {
+        if (a+b > max) continue;
+        const zue = (a%10)+(b%10) >= 10;
+        if (mathLevel.endsWith("no") && zue) continue;
+        if (mathLevel.endsWith("zue") && !zue) continue;
+        return [a, b, true, a+b];
+      } else {
+        if (b > a) continue;
+        const zue = (a%10) < (b%10);
+        if (mathLevel.endsWith("no") && zue) continue;
+        if (mathLevel.endsWith("zue") && !zue) continue;
+        return [a, b, false, a-b];
+      }
+    }
+    return plus ? [3, 4, true, 7] : [8, 3, false, 5];
+  }
+  function nextMathTask() {
+    mathTaskNum++; document.getElementById("math-task-pill").textContent = `Aufgabe ${mathTaskNum}`; document.getElementById("math-score-pill").textContent = `⭐ ${mathScore}`;
+    const [a, b, plus, ans] = makeMathTask(), opts = new Set([ans]);
+    while (opts.size < 4) opts.add(Math.max(0, ans + Math.floor(Math.random()*9) - 4));
+    const stage = document.getElementById("math-play-stage");
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">Was kommt heraus?</p><div class="task-word">${a} ${plus?"+":"−"} ${b} = ?</div></div><div class="opt-grid">${shuffle(Array.from(opts)).map(o=>`<button class="opt-btn" data-m="${o}">${o}</button>`).join("")}</div>`;
+    stage.querySelectorAll("[data-m]").forEach(btn => btn.addEventListener("click", () => {
+      if (Number(btn.dataset.m) === ans) { mathScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextMathTask, 750); }
+      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+    }));
+  }
+  document.getElementById("btn-start-math").addEventListener("click", () => { mathTaskNum=0; mathScore=0; showScreen("screen-math-play"); nextMathTask(); });
+
+  buildFilterGrids(); updateReadHits(); updateArtHits(); updateStickerLabels(); syncSoundButtons();
+})();
+</script>
+</body>
+</html>
