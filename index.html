@@ -34,19 +34,27 @@
 
     /* ================= 1. STARTBILDSCHIRM ================= */
     #screen-intro {
-      align-items: center; justify-content: flex-end; padding-bottom: clamp(24px, 5dvh, 48px);
-      background: radial-gradient(circle at 50% 45%, #4c1d95 0%, #2e1065 55%, #1e1b4b 100%);
-      cursor: pointer; overflow: hidden;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 74px 16px calc(28px + env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 42%, #4c1d95 0%, #2e1065 58%, #190b38 100%);
+      cursor: pointer;
+      overflow: hidden;
     }
+    #screen-intro.active { display: flex; }
     #intro-bg-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      position: relative;
+      width: min(92vw, 560px);
+      max-height: calc(100dvh - 198px);
+      height: auto;
+      object-fit: contain;
       object-position: center;
-      transform: scale(1.26);
-      z-index: 1;
+      transform: none;
+      border-radius: 28px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      z-index: 2;
       pointer-events: none;
     }
     .intro-corner-btn {
@@ -56,10 +64,20 @@
     #intro-fs-btn { left: 14px; background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
     #intro-sound-btn { right: 14px; background: linear-gradient(180deg, #f472b6, #db2777); }
     .btn-intro-weiter {
-      position: relative; z-index: 20; min-width: min(76vw, 310px); min-height: 68px; padding: 12px 38px;
-      border-radius: 999px; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 900; color: #fff;
-      background: linear-gradient(180deg, #38bdf8, #0284c7); border: 4px solid #fff;
-      box-shadow: 0 7px 0 #0369a1, 0 12px 28px rgba(2,132,199,0.38); animation: pulseBtn 2s ease-in-out infinite;
+      position: relative;
+      z-index: 20;
+      min-width: min(76vw, 320px);
+      min-height: 66px;
+      padding: 12px 38px;
+      margin-top: 12px;
+      border-radius: 999px;
+      font-size: clamp(1.45rem, 4.2vw, 1.95rem);
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      border: 4px solid #fff;
+      box-shadow: 0 7px 0 #0369a1, 0 12px 28px rgba(2,132,199,0.38);
+      animation: pulseBtn 2s ease-in-out infinite;
     }
     @keyframes pulseBtn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
     #swirl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 95; pointer-events: none; display: none; }
@@ -253,7 +271,13 @@
       border: 3px solid #fff; z-index: 97; display: none;
     }
     .feedback-banner.ok { background: linear-gradient(180deg, #34d399, #059669); }
-  </style>
+  
+    /* Dezenter Pastell-Hintergrund für Einstellungsseiten */
+    [id$="-setup"] .setup-scroll {
+      background: linear-gradient(160deg, rgba(232,244,255,0.55) 0%, rgba(244,236,255,0.55) 50%, rgba(255,244,248,0.55) 100%);
+      border-radius: 28px;
+    }
+</style>
 </head>
 <body>
 
@@ -692,9 +716,45 @@
       }
     } catch (_) {}
   }
-  function speakText(text) {
+  function pickGermanVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const deVoices = voices.filter(v => /^de(-|_|$)/i.test(v.lang));
+    if (!deVoices.length) return null;
+    // Bevorzugt natürliche deutsche Frauenstimmen
+    const femalePreferred = [
+      /anna/i, /katja/i, /hedda/i, /petra/i, /marlene/i, /helena/i, /vicki/i,
+      /claudia/i, /amala/i, /gisela/i, /louisa/i, /maja/i, /seraphina/i, /tanja/i,
+      /google deutsch/i, /female/i, /weiblich/i
+    ];
+    for (const rx of femalePreferred) {
+      const m = deVoices.find(v => rx.test(v.name));
+      if (m) return m;
+    }
+    // Männliche Stimmen nach Möglichkeit ausschließen
+    const nonMale = deVoices.find(v => !/(conrad|stefan|markus|florian|killian|kasper|viktor|hans|jonas|male|männlich)/i.test(v.name));
+    return nonMale || deVoices[0];
+  }
+  if ("speechSynthesis" in window && "onvoiceschanged" in window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = () => pickGermanVoice();
+  }
+  function speakText(text, opts = {}) {
     if (!soundOn || !("speechSynthesis" in window)) return;
-    try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = 0.85; window.speechSynthesis.speak(u); } catch (_) {}
+    try {
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(text);
+      const voice = pickGermanVoice();
+      if (voice) utt.voice = voice;
+      utt.lang = (voice && voice.lang) || "de-DE";
+      utt.rate = opts.rate ?? 0.82;
+      utt.pitch = opts.pitch ?? 1.12;
+      setTimeout(() => {
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          window.speechSynthesis.speak(utt);
+        } catch (_) {}
+      }, 60);
+    } catch (_) {}
   }
 
   /* ==================== FEEDBACK: STERNEN-REGEN & SPIRAL-SMILEY ==================== */
