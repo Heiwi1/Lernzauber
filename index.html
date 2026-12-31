@@ -337,7 +337,7 @@
       <h2 id="sticker-book-title" style="margin:0 0 8px;">Heft 1</h2>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
         <span class="hit-badge" id="sticker-book-count">0 / 48 Sticker</span>
-        <span class="hit-badge" id="sticker-next-lbl">Noch 3 ★ bis zum nächsten Sticker!</span>
+        <span class="hit-badge" id="sticker-next-lbl">Noch 5 ★ bis zum nächsten Sticker!</span>
       </div>
       <div class="sticker-progress-track"><div class="sticker-progress-fill" id="sticker-progress-fill" style="width:0%"></div></div>
     </div>
@@ -548,6 +548,7 @@
     <div class="top-group">
       <button class="top-btn btn-green" id="btn-mem-p1-switch">👤 1 Spieler</button>
       <button class="top-btn btn-pink" id="btn-mem-p2-switch">👥 2 Spieler</button>
+      <button class="top-btn btn-red" id="btn-mem-restart">🔄 Neu starten</button>
       <span class="stat-pill" id="mem-moves-pill">Züge: 0</span>
     </div>
   </header>
@@ -800,21 +801,67 @@
   let stickerState = { totalStars: 0, activeBook: 0, unlocked: [[],[],[],[]] };
   try {
     const saved = JSON.parse(localStorage.getItem("lernzauber_stickers_v2") || "null");
-    if (saved && Array.isArray(saved.unlocked)) stickerState = saved;
+    if (saved && Array.isArray(saved.unlocked)) {
+      stickerState = {
+        totalStars: Number(saved.totalStars) || 0,
+        activeBook: Math.min(3, Math.max(0, Number(saved.activeBook) || 0)),
+        unlocked: [0,1,2,3].map(i => Array.isArray(saved.unlocked[i]) ? saved.unlocked[i] : [])
+      };
+    }
   } catch (_) {}
 
   function saveStickers() {
     try { localStorage.setItem("lernzauber_stickers_v2", JSON.stringify(stickerState)); } catch (_) {}
   }
+  function showStickerPopup(emoji, name, bookIdx) {
+    let pop = document.getElementById("sticker-win-popup");
+    if (!pop) {
+      pop = document.createElement("div");
+      pop.id = "sticker-win-popup";
+      pop.style.cssText = "position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(30,27,75,0.52);padding:16px;";
+      document.body.appendChild(pop);
+    }
+    pop.innerHTML = `<div style="background:linear-gradient(145deg,#fef9c3,#fde68a);border:5px solid #fff;border-radius:30px;padding:24px 28px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.35);max-width:340px;width:90%;">
+      <div style="font-size:1.15rem;font-weight:900;color:#92400e;margin-bottom:6px;">🎉 Neuer Sticker in Heft ${bookIdx + 1}!</div>
+      <div style="font-size:5rem;line-height:1.1;margin:8px 0;">${emoji}</div>
+      <div style="font-size:1.45rem;font-weight:900;color:#3b1f05;margin-bottom:14px;">${name}</div>
+      <button type="button" id="btn-close-sticker-pop" style="min-height:50px;padding:10px 28px;border-radius:999px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:3px solid #fff;font-size:1.15rem;font-weight:900;cursor:pointer;">Super! ✓</button>
+    </div>`;
+    pop.style.display = "flex";
+    const closeBtn = document.getElementById("btn-close-sticker-pop");
+    const closePop = () => { pop.style.display = "none"; };
+    if (closeBtn) closeBtn.addEventListener("click", closePop);
+    pop.onclick = (e) => { if (e.target === pop) closePop(); };
+    setTimeout(closePop, 3200);
+  }
+
   function addPoint() {
     stickerState.totalStars++;
-    const arr = stickerState.unlocked[stickerState.activeBook];
-    if (stickerState.totalStars % 3 === 0 && arr.length < 48) {
+    // Falls das aktuelle Heft voll ist, automatisch ins nächste freie Heft wechseln
+    if (!Array.isArray(stickerState.unlocked) || stickerState.unlocked.length !== 4) {
+      stickerState.unlocked = [[],[],[],[]];
+    }
+    if (stickerState.unlocked[stickerState.activeBook].length >= 48) {
+      const nextFree = stickerState.unlocked.findIndex(a => a.length < 48);
+      if (nextFree !== -1) stickerState.activeBook = nextFree;
+    }
+    const bIdx = stickerState.activeBook;
+    const arr = stickerState.unlocked[bIdx];
+    if (stickerState.totalStars % 5 === 0 && arr.length < 48) {
       const missing = [];
       for (let i = 0; i < 48; i++) if (!arr.includes(i)) missing.push(i);
-      if (missing.length) arr.push(missing[Math.floor(Math.random() * missing.length)]);
+      if (missing.length) {
+        const picked = missing[Math.floor(Math.random() * missing.length)];
+        arr.push(picked);
+        const [em, name] = BOOK_STICKERS[bIdx][picked];
+        showStickerPopup(em, name, bIdx);
+      }
     }
-    saveStickers(); updateStickerLabels();
+    saveStickers();
+    updateStickerLabels();
+    if (document.getElementById("screen-stickers").classList.contains("active")) {
+      renderStickerPage();
+    }
   }
   function updateStickerLabels() {
     const cnt = stickerState.unlocked[stickerState.activeBook].length;
@@ -833,7 +880,7 @@
     const bIdx = stickerState.activeBook, arr = stickerState.unlocked[bIdx];
     document.getElementById("sticker-book-title").textContent = BOOK_TITLES[bIdx];
     document.getElementById("sticker-book-count").textContent = `${arr.length} / 48 Sticker`;
-    const need = 3 - (stickerState.totalStars % 3);
+    const need = 5 - (stickerState.totalStars % 5);
     document.getElementById("sticker-next-lbl").textContent = `Noch ${need} ★ bis zum nächsten Sticker!`;
     document.getElementById("sticker-progress-fill").style.width = `${Math.round((arr.length / 48) * 100)}%`;
     const grid = document.getElementById("sticker-grid-full"); grid.innerHTML = "";
@@ -1185,7 +1232,7 @@
     memMoves++; const [a,b] = memFlipped;
     if (memDeck[a.i].em === memDeck[b.i].em) {
       memDeck[a.i].matched = memDeck[b.i].matched = true; a.btn.classList.add("matched"); b.btn.classList.add("matched");
-      memScores[memTurn]++; addPoint(); playTone("ok"); memFlipped=[]; renderMemBar();
+      memScores[memTurn]++; playTone("ok"); memFlipped=[]; renderMemBar();
     } else {
       memLocked = true; playTone("bad");
       setTimeout(() => {
@@ -1195,6 +1242,7 @@
     }
   }
   document.getElementById("btn-start-mem").addEventListener("click", startMemory);
+  document.getElementById("btn-mem-restart").addEventListener("click", startMemory);
   document.getElementById("btn-mem-p1-switch").addEventListener("click", () => { memCfg.players=1; memTurn=0; renderMemBar(); });
   document.getElementById("btn-mem-p2-switch").addEventListener("click", () => { memCfg.players=2; renderMemBar(); });
   window.addEventListener("resize", () => { if (document.getElementById("screen-memory-play").classList.contains("active")) layoutMemGrid(); });
