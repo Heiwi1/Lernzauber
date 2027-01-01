@@ -15,7 +15,8 @@
       --ink-soft: #5b4c7a;
       --shadow: 0 8px 24px rgba(60, 30, 110, 0.14);
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+    input, textarea { -webkit-user-select: text; user-select: text; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -27,8 +28,9 @@
       background-size: 28px 28px, auto, auto;
       touch-action: manipulation;
     }
-    button { font-family: inherit; font-weight: 800; cursor: pointer; border: none; touch-action: manipulation; transition: transform 0.12s ease; }
-    button:active { transform: translateY(2px) scale(0.97); }
+    button { font-family: inherit; font-weight: 800; cursor: pointer; border: none; touch-action: manipulation; transition: transform 0.12s ease, opacity 0.15s ease; }
+    button:active:not(:disabled) { transform: translateY(2px) scale(0.97); }
+    button:disabled { cursor: default; opacity: 0.92; }
     .screen { display: none; width: 100%; height: 100dvh; flex-direction: column; position: relative; }
     .screen.active { display: flex; }
 
@@ -57,6 +59,18 @@
       z-index: 2;
       pointer-events: none;
     }
+    #intro-fallback-title {
+      display: none;
+      position: relative;
+      z-index: 5;
+      margin: auto;
+      text-align: center;
+      color: #fff;
+      font-size: clamp(2.6rem, 9vw, 4.6rem);
+      font-weight: 900;
+      text-shadow: 0 6px 24px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
     .intro-corner-btn {
       position: fixed; top: 14px; z-index: 30; min-height: 50px; padding: 8px 18px; border-radius: 999px;
       font-size: 1.05rem; color: #fff; border: 3px solid #fff; box-shadow: 0 5px 14px rgba(45,20,90,0.28);
@@ -80,20 +94,22 @@
       animation: pulseBtn 2s ease-in-out infinite;
     }
     @keyframes pulseBtn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-    #swirl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 95; pointer-events: none; display: none; }
+    #swirl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; display: none; }
+    #swirl-canvas.transitioning { z-index: 95; }
 
     /* ================= OBERE LEISTE ================= */
     .top-bar {
       flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 14px 18px; min-height: 82px; background: rgba(255,255,255,0.84); backdrop-filter: blur(8px);
+      gap: 10px; padding: 12px 16px; min-height: 76px; background: rgba(255,255,255,0.84); backdrop-filter: blur(8px);
       border-bottom: 4px solid rgba(196,181,253,0.7); box-shadow: 0 5px 18px rgba(60,30,110,0.1); z-index: 20;
     }
-    .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .top-btn {
-      min-height: 56px; padding: 10px 22px; border-radius: 999px; font-size: clamp(1rem, 2.2vw, 1.2rem);
-      color: #fff; border: 3.5px solid #fff; box-shadow: 0 5px 0 rgba(0,0,0,0.18);
-      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      min-height: 50px; padding: 8px 18px; border-radius: 999px; font-size: clamp(0.95rem, 2vw, 1.12rem);
+      color: #fff; border: 3px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     }
+    .top-btn.is-active-mode { outline: 3px solid #facc15; outline-offset: 2px; }
     .btn-purple { background: linear-gradient(180deg, #a855f7, #7e22ce); }
     .btn-blue   { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
     .btn-gold   {
@@ -111,10 +127,10 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .stat-pill {
-      min-height: 56px; padding: 10px 22px; border-radius: 999px; font-size: clamp(1rem, 2.2vw, 1.2rem);
+      min-height: 50px; padding: 8px 18px; border-radius: 999px; font-size: clamp(0.95rem, 2vw, 1.12rem);
       font-weight: 900; background: linear-gradient(180deg, #fef08a, #facc15); color: #3b1f05;
-      border: 3.5px solid #fff; box-shadow: 0 5px 0 rgba(161,98,7,0.28);
-      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      border: 3px solid #fff; box-shadow: 0 4px 0 rgba(161,98,7,0.28);
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     }
 
     /* ================= 2. SPIELE-AUSWAHL ================= */
@@ -200,6 +216,7 @@
     .task-emoji { font-size: clamp(4rem, 11vw, 6.2rem); line-height: 1.1; }
     .task-word { font-size: clamp(2rem, 5.5vw, 3.4rem); font-weight: 900; line-height: 1.28; color: #1e3a8a; word-break: break-word; }
     .task-word.story-text { font-size: clamp(1.22rem, 3vw, 1.7rem); line-height: 1.5; text-align: left; }
+    .font-note { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); margin: 4px 0 0; }
     .font-school { font-family: "Schulausgangsschrift", "SAS", "Grundschrift", "Andika", "Comic Sans MS", cursive, sans-serif; font-variant-ligatures: normal; letter-spacing: 0.02em; }
     .font-va { font-family: "Vereinfachte Ausgangsschrift", "VA", "DRVA", "Grundschrift", "Andika", "Comic Sans MS", cursive, sans-serif; font-variant-ligatures: normal; letter-spacing: 0.025em; }
     .font-upper { text-transform: uppercase; letter-spacing: 0.04em; }
@@ -219,6 +236,19 @@
     .opt-btn.art-das { background: linear-gradient(180deg, #34d399, #059669); color: #fff; border-color: #fff; box-shadow: 0 5px 0 #065f46; }
     .opt-btn.is-right { background: linear-gradient(180deg, #34d399, #059669) !important; color: #fff !important; border-color: #fff !important; }
     .opt-btn.is-wrong { background: linear-gradient(180deg, #fb7185, #e11d48) !important; color: #fff !important; border-color: #fff !important; }
+
+    /* Uhr-stellen Steuerung */
+    .clock-set-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: min(94vw, 820px); }
+    .clock-ctrl-btn {
+      min-height: 54px; padding: 10px 18px; border-radius: 999px; font-size: 1.05rem; color: #fff;
+      border: 3px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+    }
+    .clock-ctrl-hr { background: linear-gradient(180deg, #fb7185, #e11d48); }
+    .clock-ctrl-min { background: linear-gradient(180deg, #38bdf8, #0284c7); }
+    .clock-target-time {
+      font-size: clamp(1.8rem, 4.8vw, 2.6rem); font-weight: 900; color: #4c1d95;
+      background: #f3e8ff; padding: 6px 20px; border-radius: 999px; border: 3px solid #c084fc;
+    }
 
     /* ================= 4-HEFTE-STICKERHEFT (VOLLBILD-SEITE) ================= */
     .sticker-scroll { flex: 1 1 auto; overflow-y: auto; padding: 12px 16px 28px; width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -260,6 +290,23 @@
     .mem-card.matched .mem-front { background: #dcfce7; border-color: #22c55e; }
     .mem-emoji { font-size: var(--mem-emoji-size); line-height: 1; max-width: 78%; max-height: 78%; display: flex; align-items: center; justify-content: center; }
 
+    /* ================= OVERLAY / POPUP ================= */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
+      background: rgba(30,27,75,0.52); padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: linear-gradient(145deg,#fef9c3,#fde68a); border: 5px solid #fff; border-radius: 30px;
+      padding: 24px 28px; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      max-width: 380px; width: 92%;
+    }
+    .modal-btn {
+      min-height: 50px; padding: 10px 28px; border-radius: 999px;
+      background: linear-gradient(180deg,#22c55e,#15803d); color: #fff; border: 3px solid #fff;
+      font-size: 1.15rem; font-weight: 900; cursor: pointer;
+    }
+
     /* ================= FX: STERNEN-REGEN & SPIRAL-SMILEY ================= */
     #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 98; overflow: hidden; }
     .fx-star { position: fixed; font-size: clamp(1.6rem, 4vw, 2.5rem); animation: starRain 1.15s ease-out forwards; }
@@ -271,23 +318,26 @@
       border: 3px solid #fff; z-index: 97; display: none;
     }
     .feedback-banner.ok { background: linear-gradient(180deg, #34d399, #059669); }
-  
+
     /* Dezenter Pastell-Hintergrund für Einstellungsseiten */
     [id$="-setup"] .setup-scroll {
       background: linear-gradient(160deg, rgba(232,244,255,0.55) 0%, rgba(244,236,255,0.55) 50%, rgba(255,244,248,0.55) 100%);
       border-radius: 28px;
     }
-</style>
+  </style>
 </head>
 <body>
 
 <canvas id="swirl-canvas"></canvas>
 <div id="fx-layer"></div>
 <div id="feedback-banner" class="feedback-banner"></div>
+<div id="sticker-win-popup" class="modal-overlay"></div>
+<div id="mem-win-popup" class="modal-overlay"></div>
 
 <!-- ==================== 1. STARTBILDSCHIRM ==================== -->
 <section id="screen-intro" class="screen active">
-  <img id="intro-bg-img" src="start-bg.jpg" alt="Lernzauber" onerror="this.style.display='none'" />
+  <img id="intro-bg-img" src="start-bg.jpg" alt="Lernzauber" onerror="this.style.display='none';document.getElementById('intro-fallback-title').style.display='block';" />
+  <div id="intro-fallback-title">✨ Lernzauber ✨</div>
   <button id="intro-fs-btn" class="intro-corner-btn" type="button">⛶ Vollbild</button>
   <button id="intro-sound-btn" class="intro-corner-btn" type="button">Ton an 🔊</button>
   <button id="btn-intro-weiter" class="btn-intro-weiter" type="button">Weiter →</button>
@@ -298,25 +348,25 @@
   <header class="top-bar">
     <h2 class="brand-title">Lernzauber</h2>
     <div class="top-group">
-      <button class="top-btn btn-gold" data-open-stickers>⭐ Stickerheft <span class="lbl-sticker-count">0 / 48</span></button>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
-      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Stickerheft <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="menu-grid">
-    <button class="game-tile t-read" data-goto="screen-read-setup"><div class="tile-icon-wrap">📖</div><h3 class="tile-title">Lesen &amp; Rätseln</h3><p class="tile-desc">Wörter, Wortgruppen, Sätze &amp; Geschichten</p></button>
-    <button class="game-tile t-art" data-goto="screen-art-setup"><div class="tile-icon-wrap">🏷️</div><h3 class="tile-title">Der, Die, Das?</h3><p class="tile-desc">Artikel üben · Themen &amp; Stufen</p></button>
-    <button class="game-tile t-clock" data-goto="screen-clock-setup"><div class="tile-icon-wrap">🕒</div><h3 class="tile-title">Uhr-Zauber</h3><p class="tile-desc">Uhr lesen, stellen &amp; Rätsel</p></button>
-    <button class="game-tile t-cal" data-goto="screen-cal-setup"><div class="tile-icon-wrap">📅</div><h3 class="tile-title">Wochen- &amp; Jahres-Reise</h3><p class="tile-desc">Tage, Monate &amp; Jahreszeiten</p></button>
-    <button class="game-tile t-math" data-goto="screen-math-setup"><div class="tile-icon-wrap">➕</div><h3 class="tile-title">Rechen-Spaß</h3><p class="tile-desc">Plus &amp; Minus bis 100</p></button>
-    <button class="game-tile t-mem" data-goto="screen-mem-setup"><div class="tile-icon-wrap">🧩</div><h3 class="tile-title">Bilder-Memory</h3><p class="tile-desc">1–2 Spieler · 10, 20 oder 30 Paare</p></button>
+    <button type="button" class="game-tile t-read" data-goto="screen-read-setup"><div class="tile-icon-wrap">📖</div><h3 class="tile-title">Lesen &amp; Rätseln</h3><p class="tile-desc">Lesekarten, Bild-Rätsel, Sätze &amp; Geschichten</p></button>
+    <button type="button" class="game-tile t-art" data-goto="screen-art-setup"><div class="tile-icon-wrap">🏷️</div><h3 class="tile-title">Der, Die, Das?</h3><p class="tile-desc">Artikel üben · Themen &amp; Stufen</p></button>
+    <button type="button" class="game-tile t-clock" data-goto="screen-clock-setup"><div class="tile-icon-wrap">🕒</div><h3 class="tile-title">Uhr-Zauber</h3><p class="tile-desc">Uhr ablesen, stellen &amp; Geschichten</p></button>
+    <button type="button" class="game-tile t-cal" data-goto="screen-cal-setup"><div class="tile-icon-wrap">📅</div><h3 class="tile-title">Wochen- &amp; Jahres-Reise</h3><p class="tile-desc">Tage, Monate &amp; Jahreszeiten</p></button>
+    <button type="button" class="game-tile t-math" data-goto="screen-math-setup"><div class="tile-icon-wrap">➕</div><h3 class="tile-title">Rechen-Spaß</h3><p class="tile-desc">Plus &amp; Minus bis 100</p></button>
+    <button type="button" class="game-tile t-mem" data-goto="screen-mem-setup"><div class="tile-icon-wrap">🧩</div><h3 class="tile-title">Bilder-Memory</h3><p class="tile-desc">1–2 Spieler · 10, 20 oder 30 Paare</p></button>
   </div>
   <div class="menu-footer-acc">
-    <button class="acc-header acc-amber" data-acc="acc-menu-state"><span>⚙️ Ansicht &amp; Spielstand</span><span>▼</span></button>
+    <button type="button" class="acc-header acc-amber" data-acc="acc-menu-state"><span>⚙️ Ansicht &amp; Spielstand</span><span>▼</span></button>
     <div class="acc-body" id="acc-menu-state">
       <div class="chip-row">
-        <button class="chip active-green" id="btn-reset-progress">🔄 Spielstand zurücksetzen</button>
-        <button class="chip" data-open-stickers>⭐ Zum 4-Hefte-Stickerheft</button>
+        <button type="button" class="chip active-green" id="btn-reset-progress">🔄 Spielstand zurücksetzen</button>
+        <button type="button" class="chip" data-open-stickers>⭐ Zum 4-Hefte-Stickerheft</button>
       </div>
     </div>
   </div>
@@ -325,10 +375,10 @@
 <!-- ==================== 3. STICKERHEFT (4 HEFTE, VOLLBILD-SEITE) ==================== -->
 <section id="screen-stickers" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
     <div class="top-group">
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
-      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="sticker-scroll">
@@ -343,8 +393,8 @@
     </div>
     <div class="sticker-grid-full" id="sticker-grid-full"></div>
     <div class="sticker-actions">
-      <button class="top-btn btn-green" id="btn-new-book">✨ Neues Heft starten!</button>
-      <button class="top-btn btn-red" id="btn-clear-book">🗑️ Aktuelles Heft leeren</button>
+      <button type="button" class="top-btn btn-green" id="btn-new-book">✨ Nächstes Heft wählen</button>
+      <button type="button" class="top-btn btn-red" id="btn-clear-book">🗑️ Aktuelles Heft leeren</button>
     </div>
   </div>
 </section>
@@ -352,11 +402,11 @@
 <!-- ==================== 4. LESEN & RÄTSELN ==================== -->
 <section id="screen-read-setup" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
     <div class="top-group">
-      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
-      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="setup-scroll">
@@ -364,19 +414,19 @@
     <div class="cfg-box c-green">
       <div class="cfg-row-head"><span class="cfg-label">Spielart:</span></div>
       <div class="chip-row" id="read-mode-row">
-        <button class="chip active-green" data-rmode="card">📖 Lesekarte</button>
-        <button class="chip" data-rmode="quiz">🖼️ Bild-Rätsel</button>
-        <button class="chip" data-rmode="mix">🎲 Gemischt</button>
+        <button type="button" class="chip active-green" data-rmode="card">📖 Lesekarte</button>
+        <button type="button" class="chip" data-rmode="quiz">🖼️ Bild-Rätsel</button>
+        <button type="button" class="chip" data-rmode="mix">🎲 Gemischt</button>
       </div>
     </div>
     <div class="cfg-box c-blue">
       <div class="cfg-row-head"><span class="cfg-label">Bereich:</span></div>
       <div class="chip-row" id="read-type-row">
-        <button class="chip active" data-rtype="wort">Wörter</button>
-        <button class="chip" data-rtype="gruppe">Wortgruppen</button>
-        <button class="chip" data-rtype="satz">Sätze</button>
-        <button class="chip" data-rtype="geschichte">Kurzgeschichte</button>
-        <button class="chip" data-rtype="all">Alle gemischt</button>
+        <button type="button" class="chip active" data-rtype="wort">Wörter</button>
+        <button type="button" class="chip" data-rtype="gruppe">Wortgruppen</button>
+        <button type="button" class="chip" data-rtype="satz">Sätze</button>
+        <button type="button" class="chip" data-rtype="geschichte">Kurzgeschichte</button>
+        <button type="button" class="chip" data-rtype="all">Alle gemischt</button>
       </div>
     </div>
     <div class="cfg-box c-purple">
@@ -385,24 +435,24 @@
         <span class="hit-badge" id="read-hit-badge">0 Treffer</span>
       </div>
       <div class="chip-row" id="read-grade-row" style="margin-bottom:8px;">
-        <button class="chip" data-grade="1-2">Klasse 1–2</button>
-        <button class="chip" data-grade="3-4">Klasse 3–4</button>
-        <button class="chip active-pink" data-grade="all">Alle Klassen</button>
+        <button type="button" class="chip" data-grade="1-2">Klasse 1–2</button>
+        <button type="button" class="chip" data-grade="3-4">Klasse 3–4</button>
+        <button type="button" class="chip active-pink" data-grade="all">Alle Klassen</button>
       </div>
       <div class="chip-row" id="read-level-row">
-        <button class="chip active-purple" data-rlevel="all">Alle</button>
-        <button class="chip" data-rlevel="leicht">⭐ Leicht</button>
-        <button class="chip" data-rlevel="mittel">⭐⭐ Mittel</button>
-        <button class="chip" data-rlevel="schwer">⭐⭐⭐ Schwer</button>
+        <button type="button" class="chip active-purple" data-rlevel="all">Alle</button>
+        <button type="button" class="chip" data-rlevel="leicht">⭐ Leicht</button>
+        <button type="button" class="chip" data-rlevel="mittel">⭐⭐ Mittel</button>
+        <button type="button" class="chip" data-rlevel="schwer">⭐⭐⭐ Schwer</button>
       </div>
     </div>
-    <button class="btn-go" id="btn-start-read">▶ Los geht's!</button>
+    <button type="button" class="btn-go" id="btn-start-read">▶ Los geht's!</button>
     <div>
-      <button class="acc-header acc-pink" data-acc="acc-letters"><span>abc Buchstaben &amp; Laute filtern (Streng · <span id="read-hit-acc">0</span> Treffer)</span><span>▼</span></button>
+      <button type="button" class="acc-header acc-pink" data-acc="acc-letters"><span>abc Buchstaben &amp; Laute filtern (Streng · <span id="read-hit-acc">0</span> Treffer)</span><span>▼</span></button>
       <div class="acc-body" id="acc-letters">
         <div class="chip-row" style="margin-bottom:10px;">
-          <button class="chip active-green" id="btn-letters-all">Alle an</button>
-          <button class="chip active-pink" id="btn-letters-none">Alle aus</button>
+          <button type="button" class="chip active-green" id="btn-letters-all">Alle an</button>
+          <button type="button" class="chip active-pink" id="btn-letters-none">Alle aus</button>
         </div>
         <div class="cfg-label">Einzelbuchstaben (A–Z, Ä, Ö, Ü, ß):</div>
         <div class="letter-grid" id="letter-grid"></div>
@@ -411,18 +461,19 @@
       </div>
     </div>
     <div>
-      <button class="acc-header acc-amber" data-acc="acc-font"><span>✨ Schriftart &amp; Lesehilfen</span><span>▼</span></button>
+      <button type="button" class="acc-header acc-amber" data-acc="acc-font"><span>✨ Schriftart &amp; Lesehilfen</span><span>▼</span></button>
       <div class="acc-body" id="acc-font">
         <div class="chip-row" id="font-row" style="margin-bottom:10px;">
-          <button class="chip active-green" data-font="print">Druckschrift</button>
-          <button class="chip" data-font="school">Schulausgangsschrift (SAS)</button>
-          <button class="chip" data-font="va">Vereinfachte Ausgangsschrift (VA)</button>
-          <button class="chip" data-font="upper">GROSSBUCHSTABEN</button>
-          <button class="chip" data-font="lower">kleinbuchstaben</button>
+          <button type="button" class="chip active-green" data-font="print">Druckschrift</button>
+          <button type="button" class="chip" data-font="school">Schulausgangsschrift (SAS)</button>
+          <button type="button" class="chip" data-font="va">Vereinfachte Ausgangsschrift (VA)</button>
+          <button type="button" class="chip" data-font="upper">GROSSBUCHSTABEN</button>
+          <button type="button" class="chip" data-font="lower">kleinbuchstaben</button>
         </div>
-        <div class="chip-row" id="syl-row">
-          <button class="chip" data-syl="1">Silbenschrift Blau/Rot an</button>
-          <button class="chip active-purple" data-syl="0">Einfarbig</button>
+        <p class="font-note">Hinweis: SAS und VA werden genutzt, sofern sie auf dem Gerät installiert sind (sonst Ausweichschrift).</p>
+        <div class="chip-row" id="syl-row" style="margin-top:8px;">
+          <button type="button" class="chip" data-syl="1">Silbenschrift Blau/Rot an</button>
+          <button type="button" class="chip active-purple" data-syl="0">Einfarbig</button>
         </div>
       </div>
     </div>
@@ -432,14 +483,14 @@
 <section id="screen-read-play" class="screen">
   <header class="top-bar">
     <div class="top-group">
-      <button class="top-btn btn-purple" data-goto="screen-read-setup">← Einstell.</button>
-      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+      <button type="button" class="top-btn btn-purple" data-goto="screen-read-setup">← Einstell.</button>
+      <button type="button" class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
     </div>
     <div class="top-group">
       <span class="stat-pill" id="read-task-pill">Aufgabe 1</span>
       <span class="stat-pill" id="read-score-pill">⭐ 0</span>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
-      <button class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <main class="play-stage" id="read-play-stage"></main>
@@ -448,10 +499,11 @@
 <!-- ==================== 5. DER, DIE, DAS? (MIT THEMEN) ==================== -->
 <section id="screen-art-setup" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
     <div class="top-group">
-      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="setup-scroll">
@@ -459,36 +511,37 @@
     <div class="cfg-box c-pink">
       <div class="cfg-row-head"><span class="cfg-label">Thema:</span><span class="hit-badge" id="art-hit-badge">0 Wörter</span></div>
       <div class="chip-row" id="art-theme-row">
-        <button class="chip active-pink" data-atheme="all">Alle gemischt</button>
-        <button class="chip" data-atheme="tiere">Tiere</button>
-        <button class="chip" data-atheme="essen">Essen</button>
-        <button class="chip" data-atheme="natur">Natur</button>
-        <button class="chip" data-atheme="alltag">Alltag</button>
+        <button type="button" class="chip active-pink" data-atheme="all">Alle gemischt</button>
+        <button type="button" class="chip" data-atheme="tiere">Tiere</button>
+        <button type="button" class="chip" data-atheme="essen">Essen</button>
+        <button type="button" class="chip" data-atheme="natur">Natur</button>
+        <button type="button" class="chip" data-atheme="alltag">Alltag</button>
       </div>
     </div>
     <div class="cfg-box c-amber">
       <div class="cfg-row-head"><span class="cfg-label">Schwierigkeitsgrad:</span></div>
       <div class="chip-row" id="art-level-row">
-        <button class="chip active-pink" data-alevel="all">Alle</button>
-        <button class="chip" data-alevel="leicht">● Leicht</button>
-        <button class="chip" data-alevel="mittel">● Mittel</button>
-        <button class="chip" data-alevel="schwer">● Schwer</button>
+        <button type="button" class="chip active-pink" data-alevel="all">Alle</button>
+        <button type="button" class="chip" data-alevel="leicht">● Leicht</button>
+        <button type="button" class="chip" data-alevel="mittel">● Mittel</button>
+        <button type="button" class="chip" data-alevel="schwer">● Schwer</button>
       </div>
     </div>
-    <button class="btn-go" id="btn-start-art">▶ Los geht's!</button>
+    <button type="button" class="btn-go" id="btn-start-art">▶ Los geht's!</button>
   </div>
 </section>
 
 <section id="screen-art-play" class="screen">
   <header class="top-bar">
     <div class="top-group">
-      <button class="top-btn btn-purple" data-goto="screen-art-setup">← Einstell.</button>
-      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+      <button type="button" class="top-btn btn-purple" data-goto="screen-art-setup">← Einstell.</button>
+      <button type="button" class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
     </div>
     <div class="top-group">
       <span class="stat-pill" id="art-task-pill">Aufgabe 1</span>
       <span class="stat-pill" id="art-score-pill">⭐ 0</span>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <main class="play-stage" id="art-play-stage"></main>
@@ -497,10 +550,11 @@
 <!-- ==================== 6. BILDER-MEMORY (THEMEN + 1/2 SPIELER + GROSSE KARTEN) ==================== -->
 <section id="screen-mem-setup" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
     <div class="top-group">
-      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="setup-scroll">
@@ -508,27 +562,27 @@
     <div class="cfg-box c-amber">
       <div class="cfg-row-head"><span class="cfg-label">Paare &amp; Schwierigkeit:</span></div>
       <div class="chip-row" id="mem-pair-row">
-        <button class="chip active-orange" data-pairs="10">10 Paare (Leicht)</button>
-        <button class="chip" data-pairs="20">20 Paare (Mittel)</button>
-        <button class="chip" data-pairs="30">30 Paare (Schwer)</button>
+        <button type="button" class="chip active-orange" data-pairs="10">10 Paare (Leicht)</button>
+        <button type="button" class="chip" data-pairs="20">20 Paare (Mittel)</button>
+        <button type="button" class="chip" data-pairs="30">30 Paare (Schwer)</button>
       </div>
     </div>
     <div class="cfg-box c-blue">
       <div class="cfg-row-head"><span class="cfg-label">Thema:</span></div>
       <div class="chip-row" id="mem-theme-row">
-        <button class="chip active" data-mtheme="all">Alle gemischt</button>
-        <button class="chip" data-mtheme="tiere">Tiere</button>
-        <button class="chip" data-mtheme="natur">Natur &amp; Garten</button>
-        <button class="chip" data-mtheme="alltag">Alltag &amp; Spielzeug</button>
+        <button type="button" class="chip active" data-mtheme="all">Alle gemischt</button>
+        <button type="button" class="chip" data-mtheme="tiere">Tiere</button>
+        <button type="button" class="chip" data-mtheme="natur">Natur &amp; Garten</button>
+        <button type="button" class="chip" data-mtheme="alltag">Alltag &amp; Spielzeug</button>
       </div>
     </div>
-    <button class="btn-go" id="btn-start-mem">▶ Los geht's!</button>
+    <button type="button" class="btn-go" id="btn-start-mem">▶ Los geht's!</button>
     <div>
-      <button class="acc-header acc-amber" data-acc="acc-mem-more"><span>⚙️ Weitere Einstellungen (1 / 2 Spieler &amp; Namen)</span><span>▼</span></button>
+      <button type="button" class="acc-header acc-amber" data-acc="acc-mem-more"><span>⚙️ Weitere Einstellungen (1 / 2 Spieler &amp; Namen)</span><span>▼</span></button>
       <div class="acc-body" id="acc-mem-more">
         <div class="chip-row" id="mem-player-row" style="margin-bottom:10px;">
-          <button class="chip active-purple" data-mp="1">👤 1 Spieler</button>
-          <button class="chip" data-mp="2">👥 2 Spieler</button>
+          <button type="button" class="chip active-purple" data-mp="1">👤 1 Spieler</button>
+          <button type="button" class="chip" data-mp="2">👥 2 Spieler</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;">
           <input id="mem-name-1" type="text" placeholder="Spieler 1" style="flex:1;min-width:140px;padding:10px 14px;border-radius:12px;border:2px solid #93c5fd;font-size:1.05rem;font-weight:700;" />
@@ -542,32 +596,35 @@
 <section id="screen-memory-play" class="screen">
   <header class="top-bar">
     <div class="top-group">
-      <button class="top-btn btn-purple" data-goto="screen-mem-setup">← Einstell.</button>
-      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+      <button type="button" class="top-btn btn-purple" data-goto="screen-mem-setup">← Einstell.</button>
+      <button type="button" class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
     </div>
     <div class="top-group">
-      <button class="top-btn btn-green" id="btn-mem-p1-switch">👤 1 Spieler</button>
-      <button class="top-btn btn-pink" id="btn-mem-p2-switch">👥 2 Spieler</button>
-      <button class="top-btn btn-red" id="btn-mem-restart">🔄 Neu starten</button>
+      <button type="button" class="top-btn btn-green" id="btn-mem-p1-switch">👤 1 Sp.</button>
+      <button type="button" class="top-btn btn-pink" id="btn-mem-p2-switch">👥 2 Sp.</button>
+      <button type="button" class="top-btn btn-red" id="btn-mem-restart">🔄 Neu</button>
       <span class="stat-pill" id="mem-moves-pill">Züge: 0</span>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="mem-head-row" id="mem-head-row">
     <h3 class="mem-title-sub" id="mem-goal-lbl">Finde alle 10 Paare!</h3>
-    <div id="mem-player-bar" style="display:flex;gap:8px;"></div>
+    <div id="mem-player-bar" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"></div>
   </div>
   <div class="mem-stage">
     <div class="mem-grid" id="mem-grid"></div>
   </div>
 </section>
 
-<!-- ==================== 7. UHR-ZAUBER (MIT SPIELARTEN) ==================== -->
+<!-- ==================== 7. UHR-ZAUBER (ABLESEN, STELLEN & GESCHICHTEN) ==================== -->
 <section id="screen-clock-setup" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
     <div class="top-group">
-      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="setup-scroll">
@@ -575,33 +632,36 @@
     <div class="cfg-box c-purple">
       <div class="cfg-row-head"><span class="cfg-label">Spielart:</span></div>
       <div class="chip-row" id="clock-mode-row">
-        <button class="chip active-purple" data-cmode="read">👀 Uhr ablesen</button>
-        <button class="chip" data-cmode="story">📖 Uhr-Geschichten</button>
-        <button class="chip" data-cmode="mix">🎲 Gemischt</button>
+        <button type="button" class="chip active-purple" data-cmode="read">👀 Uhr ablesen</button>
+        <button type="button" class="chip" data-cmode="set">🕰️ Uhr stellen</button>
+        <button type="button" class="chip" data-cmode="story">📖 Uhr-Geschichten</button>
+        <button type="button" class="chip" data-cmode="mix">🎲 Gemischt</button>
       </div>
     </div>
     <div class="cfg-box c-amber">
       <div class="cfg-row-head"><span class="cfg-label">Schwierigkeitsgrad:</span></div>
       <div class="chip-row" id="clock-level-row">
-        <button class="chip" data-clevel="all">Alle</button>
-        <button class="chip active-green" data-clevel="leicht">● Leicht (volle Std.)</button>
-        <button class="chip" data-clevel="mittel">● Mittel (halb/Viertel)</button>
-        <button class="chip" data-clevel="schwer">● Schwer (5 Min.)</button>
+        <button type="button" class="chip" data-clevel="all">Alle</button>
+        <button type="button" class="chip active-green" data-clevel="leicht">● Leicht (volle Std.)</button>
+        <button type="button" class="chip" data-clevel="mittel">● Mittel (halb/Viertel)</button>
+        <button type="button" class="chip" data-clevel="schwer">● Schwer (5 Min.)</button>
       </div>
     </div>
-    <button class="btn-go" id="btn-start-clock">▶ Los geht's!</button>
+    <button type="button" class="btn-go" id="btn-start-clock">▶ Los geht's!</button>
   </div>
 </section>
 
 <section id="screen-clock-play" class="screen">
   <header class="top-bar">
     <div class="top-group">
-      <button class="top-btn btn-purple" data-goto="screen-clock-setup">← Einstell.</button>
-      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+      <button type="button" class="top-btn btn-purple" data-goto="screen-clock-setup">← Einstell.</button>
+      <button type="button" class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
     </div>
     <div class="top-group">
       <span class="stat-pill" id="clock-task-pill">Aufgabe 1</span>
       <span class="stat-pill" id="clock-score-pill">⭐ 0</span>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <main class="play-stage" id="clock-play-stage"></main>
@@ -610,32 +670,38 @@
 <!-- ==================== 8. WOCHEN- & JAHRES-REISE ==================== -->
 <section id="screen-cal-setup" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
-    <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <div class="top-group">
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
+    </div>
   </header>
   <div class="setup-scroll">
     <h1 class="page-heading">Wochen- &amp; Jahres-Reise</h1>
     <div class="cfg-box c-green">
       <div class="cfg-row-head"><span class="cfg-label">Thema:</span></div>
       <div class="chip-row" id="cal-level-row">
-        <button class="chip active-green" data-cal="all">Alle gemischt</button>
-        <button class="chip" data-cal="woche">Wochentage</button>
-        <button class="chip" data-cal="monat">Monate &amp; Jahreszeiten</button>
+        <button type="button" class="chip active-green" data-cal="all">Alle gemischt</button>
+        <button type="button" class="chip" data-cal="woche">Wochentage</button>
+        <button type="button" class="chip" data-cal="monat">Monate &amp; Jahreszeiten</button>
       </div>
     </div>
-    <button class="btn-go" id="btn-start-cal">▶ Los geht's!</button>
+    <button type="button" class="btn-go" id="btn-start-cal">▶ Los geht's!</button>
   </div>
 </section>
 
 <section id="screen-cal-play" class="screen">
   <header class="top-bar">
     <div class="top-group">
-      <button class="top-btn btn-purple" data-goto="screen-cal-setup">← Einstell.</button>
-      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+      <button type="button" class="top-btn btn-purple" data-goto="screen-cal-setup">← Einstell.</button>
+      <button type="button" class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
     </div>
     <div class="top-group">
       <span class="stat-pill" id="cal-task-pill">Aufgabe 1</span>
       <span class="stat-pill" id="cal-score-pill">⭐ 0</span>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <main class="play-stage" id="cal-play-stage"></main>
@@ -644,10 +710,11 @@
 <!-- ==================== 9. RECHEN-SPASS (MIT 7 ZAHLENRÄUMEN & ZÜ) ==================== -->
 <section id="screen-math-setup" class="screen">
   <header class="top-bar">
-    <button class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
+    <button type="button" class="top-btn btn-purple" data-goto="screen-menu">← Spiele</button>
     <div class="top-group">
-      <button class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
-      <button class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-gold" data-open-stickers>⭐ Sticker <span class="lbl-sticker-count">0 / 48</span></button>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <div class="setup-scroll">
@@ -655,36 +722,38 @@
     <div class="cfg-box c-green">
       <div class="cfg-row-head"><span class="cfg-label">Rechenart:</span></div>
       <div class="chip-row" id="math-op-row">
-        <button class="chip active" data-mop="plus">Plus +</button>
-        <button class="chip" data-mop="minus">Minus −</button>
-        <button class="chip" data-mop="mix">🎲 Gemischt</button>
+        <button type="button" class="chip active" data-mop="plus">Plus +</button>
+        <button type="button" class="chip" data-mop="minus">Minus −</button>
+        <button type="button" class="chip" data-mop="mix">🎲 Gemischt</button>
       </div>
     </div>
     <div class="cfg-box c-amber">
       <div class="cfg-row-head"><span class="cfg-label">Zahlenraum &amp; Schwierigkeit:</span></div>
       <div class="chip-row" id="math-level-row">
-        <button class="chip active-green" data-mlevel="10">Bis 10 (Leicht)</button>
-        <button class="chip" data-mlevel="20no">Bis 20 ohne ZÜ</button>
-        <button class="chip" data-mlevel="20zue">Bis 20 mit ZÜ</button>
-        <button class="chip" data-mlevel="30">Bis 30</button>
-        <button class="chip" data-mlevel="50">Bis 50</button>
-        <button class="chip" data-mlevel="100no">Bis 100 ohne ZÜ</button>
-        <button class="chip" data-mlevel="100zue">Bis 100 mit ZÜ (Schwer)</button>
+        <button type="button" class="chip active-green" data-mlevel="10">Bis 10 (Leicht)</button>
+        <button type="button" class="chip" data-mlevel="20no">Bis 20 ohne ZÜ</button>
+        <button type="button" class="chip" data-mlevel="20zue">Bis 20 mit ZÜ</button>
+        <button type="button" class="chip" data-mlevel="30">Bis 30</button>
+        <button type="button" class="chip" data-mlevel="50">Bis 50</button>
+        <button type="button" class="chip" data-mlevel="100no">Bis 100 ohne ZÜ</button>
+        <button type="button" class="chip" data-mlevel="100zue">Bis 100 mit ZÜ (Schwer)</button>
       </div>
     </div>
-    <button class="btn-go" id="btn-start-math">▶ Los geht's!</button>
+    <button type="button" class="btn-go" id="btn-start-math">▶ Los geht's!</button>
   </div>
 </section>
 
 <section id="screen-math-play" class="screen">
   <header class="top-bar">
     <div class="top-group">
-      <button class="top-btn btn-purple" data-goto="screen-math-setup">← Einstell.</button>
-      <button class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
+      <button type="button" class="top-btn btn-purple" data-goto="screen-math-setup">← Einstell.</button>
+      <button type="button" class="top-btn btn-blue" data-goto="screen-menu">🏠 Spiele</button>
     </div>
     <div class="top-group">
       <span class="stat-pill" id="math-task-pill">Aufgabe 1</span>
       <span class="stat-pill" id="math-score-pill">⭐ 0</span>
+      <button type="button" class="top-btn btn-pink btn-sound-toggle">Ton an</button>
+      <button type="button" class="top-btn btn-blue btn-fs-toggle">⛶ Vollbild</button>
     </div>
   </header>
   <main class="play-stage" id="math-play-stage"></main>
@@ -692,13 +761,48 @@
 
 <script>
 (() => {
+  /* ==================== HILFSFUNKTIONEN & TIMER ==================== */
+  let pendingAdvanceTimer = null;
+  let memFlipTimer = null;
+
+  function clearPendingAdvance() {
+    if (pendingAdvanceTimer !== null) {
+      clearTimeout(pendingAdvanceTimer);
+      pendingAdvanceTimer = null;
+    }
+  }
+  function clearMemFlipTimer() {
+    if (memFlipTimer !== null) {
+      clearTimeout(memFlipTimer);
+      memFlipTimer = null;
+    }
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
   /* ==================== AUDIO & VORLESEFUNKTION ==================== */
   let soundOn = true, audioCtx = null;
+  function stopSpeech() {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
   function playTone(type) {
     if (!soundOn) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
       osc.connect(g); g.connect(audioCtx.destination);
       if (type === "ok") {
@@ -722,7 +826,6 @@
     const voices = window.speechSynthesis.getVoices() || [];
     const deVoices = voices.filter(v => /^de(-|_|$)/i.test(v.lang));
     if (!deVoices.length) return null;
-    // Bevorzugt natürliche deutsche Frauenstimmen
     const femalePreferred = [
       /anna/i, /katja/i, /hedda/i, /petra/i, /marlene/i, /helena/i, /vicki/i,
       /claudia/i, /amala/i, /gisela/i, /louisa/i, /maja/i, /seraphina/i, /tanja/i,
@@ -732,7 +835,6 @@
       const m = deVoices.find(v => rx.test(v.name));
       if (m) return m;
     }
-    // Männliche Stimmen nach Möglichkeit ausschließen
     const nonMale = deVoices.find(v => !/(conrad|stefan|markus|florian|killian|kasper|viktor|hans|jonas|male|männlich)/i.test(v.name));
     return nonMale || deVoices[0];
   }
@@ -742,19 +844,16 @@
   function speakText(text, opts = {}) {
     if (!soundOn || !("speechSynthesis" in window)) return;
     try {
-      window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      if (synth.speaking || synth.pending) synth.cancel();
+      if (synth.paused) synth.resume();
       const utt = new SpeechSynthesisUtterance(text);
       const voice = pickGermanVoice();
       if (voice) utt.voice = voice;
       utt.lang = (voice && voice.lang) || "de-DE";
       utt.rate = opts.rate ?? 0.82;
       utt.pitch = opts.pitch ?? 1.12;
-      setTimeout(() => {
-        try {
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          window.speechSynthesis.speak(utt);
-        } catch (_) {}
-      }, 60);
+      synth.speak(utt);
     } catch (_) {}
   }
 
@@ -765,19 +864,19 @@
     b.textContent = msg; b.className = "feedback-banner" + (ok ? " ok" : ""); b.style.display = "block";
     clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { b.style.display = "none"; }, 1400);
   }
-  function triggerStarRain() {
+  function triggerStarRain(msg = "Super gemacht!") {
     const layer = document.getElementById("fx-layer"), icons = ["⭐","✨","🌟","💫","🎉"];
     for (let i = 0; i < 18; i++) {
       const s = document.createElement("div"); s.className = "fx-star"; s.textContent = icons[i % icons.length];
       s.style.left = (8 + Math.random() * 84) + "vw"; s.style.top = (6 + Math.random() * 35) + "vh";
       s.style.animationDelay = (Math.random() * 0.25) + "s"; layer.appendChild(s); setTimeout(() => s.remove(), 1500);
     }
-    showBanner("Super gemacht!", true); playTone("ok");
+    showBanner(msg, true); playTone("ok");
   }
-  function triggerSpiralSad() {
+  function triggerSpiralSad(msg = "Schade, probier's nochmal!") {
     const layer = document.getElementById("fx-layer"), el = document.createElement("div");
     el.className = "spiral-sad"; el.textContent = "😢"; layer.appendChild(el);
-    showBanner("Schade, probier's nochmal!", false); playTone("bad");
+    showBanner(msg, false); playTone("bad");
     const start = performance.now(), dur = 1650, maxR = Math.min(window.innerWidth, window.innerHeight) * 0.24;
     function step(now) {
       const t = Math.min(1, (now - start) / dur);
@@ -793,19 +892,33 @@
   const BOOK_TITLES = ["Heft 1: Tier-Freunde", "Heft 2: Natur & Garten", "Heft 3: Alltag & Spaß", "Heft 4: Glitzer-Bonus-Edition"];
   const BOOK_STICKERS = [
     [["🦄","Einhorn"],["🦖","Dino"],["🐼","Panda"],["🦁","Löwe"],["🦊","Fuchs"],["🐶","Hund"],["🐱","Katze"],["🐰","Hase"],["🐻","Bär"],["🐨","Koala"],["🐯","Tiger"],["🐸","Frosch"],["🦋","Falter"],["🐞","Käfer"],["🐝","Biene"],["🐢","Schildkröte"],["🐬","Delfin"],["🐳","Wal"],["🐙","Krake"],["🦜","Papagei"],["🦩","Flamingo"],["🐧","Pinguin"],["🦉","Eule"],["🦔","Igel"],["🐴","Pferd"],["🐮","Kuh"],["🐷","Schwein"],["🐑","Schaf"],["🐘","Elefant"],["🦒","Giraffe"],["🦌","Hirsch"],["🐓","Hahn"],["🦆","Ente"],["🦢","Schwan"],["🦀","Krebs"],["🐌","Schnecke"],["🐛","Raupe"],["🐵","Affe"],["🦘","Känguru"],["🦓","Zebra"],["🦛","Nilpferd"],["🦏","Nashorn"],["🐊","Krokodil"],["🐿️","Eichhörnchen"],["🕊️","Taube"],["🐾","Pfote"],["🦴","Knochen"],["🏆","Pokal"]],
-    [["🌸","Kirschblüte"],["🌻","Sonnenblume"],["🌹","Rose"],["🌷","Tulpe"],["🍀","Kleeblatt"],["🌼","Blume"],["🌺","Hibiskus"],["🌲","Tanne"],["🌳","Baum"],["🌴","Palme"],["🌵","Kaktus"],["🍁","Ahorn"],["🍂","Blatt"],["🍄","Pilz"],["☀️","Sonne"],["🌙","Mond"],["⭐","Stern"],["🌈","Regenbogen"],["☁️","Wolke"],["🌧️","Regen"],["❄️","Schnee"],["⛄","Schneemann"],["🔥","Feuer"],["💧","Tropfen"],["🌊","Welle"],["⛰️","Berg"],["🌋","Vulkan"],["🍎","Apfel"],["🍐","Birne"],["🍊","Orange"],["🍋","Zitrone"],["🍌","Banane"],["🍉","Melone"],["🍇","Traube"],["🍓","Erdbeere"],["🍒","Kirsche"],["🥝","Kiwi"],["🥕","Karotte"],["🌽","Mais"],["🥦","Brokkoli"],["🌻","Blüte"],["🪴","Pflanze"],["🌿","Zweig"],["🌾","Ähre"],["🪨","Stein"],["Shell","Muschel"],["🌟","Glanz"],["🏆","Pokal"]].map(([e,n])=>[e==="Shell"?"🐚":e,n]),
+    [["🌸","Kirschblüte"],["🌻","Sonnenblume"],["🌹","Rose"],["🌷","Tulpe"],["🍀","Kleeblatt"],["🌼","Blume"],["🌺","Hibiskus"],["🌲","Tanne"],["🌳","Baum"],["🌴","Palme"],["🌵","Kaktus"],["🍁","Ahorn"],["🍂","Blatt"],["🍄","Pilz"],["☀️","Sonne"],["🌙","Mond"],["⭐","Stern"],["🌈","Regenbogen"],["☁️","Wolke"],["🌧️","Regen"],["❄️","Schnee"],["⛄","Schneemann"],["🔥","Feuer"],["💧","Tropfen"],["🌊","Welle"],["⛰️","Berg"],["🌋","Vulkan"],["🍎","Apfel"],["🍐","Birne"],["🍊","Orange"],["🍋","Zitrone"],["🍌","Banane"],["🍉","Melone"],["🍇","Traube"],["🍓","Erdbeere"],["🍒","Kirsche"],["🥝","Kiwi"],["🥕","Karotte"],["🌽","Mais"],["🥦","Brokkoli"],["🌱","Spross"],["🪴","Pflanze"],["🌿","Zweig"],["🌾","Ähre"],["🪨","Stein"],["🐚","Muschel"],["🌟","Glanz"],["🏆","Pokal"]],
     [["🚗","Auto"],["🚌","Bus"],["🚂","Zug"],["🚲","Fahrrad"],["⛵","Boot"],["✈️","Flugzeug"],["🚀","Rakete"],["🎈","Ballon"],["🎁","Geschenk"],["🎂","Torte"],["🍦","Eis"],["🧁","Cupcake"],["🍫","Schoko"],["🍕","Pizza"],["⚽","Fußball"],["🏀","Basketball"],["🎾","Tennis"],["🎸","Gitarre"],["🎺","Trompete"],["🥁","Trommel"],["🎨","Palette"],["📚","Bücher"],["✏️","Stift"],["🧸","Teddy"],["🎮","Spiel"],["🧩","Puzzle"],["🎪","Zirkus"],["🏠","Haus"],["🏰","Burg"],["⏰","Wecker"],["📷","Kamera"],["☎️","Telefon"],["💡","Lampe"],["🔑","Schlüssel"],["🎒","Rucksack"],["👟","Schuh"],["🎩","Hut"],["🧢","Kappe"],["👓","Brille"],["🪑","Stuhl"],["🛏️","Bett"],["🛒","Wagen"],["🧭","Kompass"],["🔔","Glocke"],["🎀","Schleife"],["🎭","Theater"],["🥇","Gold"],["🏆","Pokal"]],
-    [["👑","Krone"],["💎","Diamant"],["🧜‍♀️","Nixe"],["🪄","Zauberstab"],["🧚","Fee"],["👸","Prinzessin"],["🌻","Sonnenblume"],["🎈","Ballon"],["🧁","Cupcake"],["🚀","Rakete"],["🕊️","Taube"],["🪼","Qualle"],["☁️","Wolke"],["☀️","Sonne"],["🌷","Tulpe"],["🎉","Party"],["🌠","Sternschnuppe"],["🪞","Spiegel"],["🏆","Pokal"],["✨","Funken"],["💫","Komet"],["🌟","Stern"],["💖","Glitzerherz"],["💜","Lila Herz"],["🧡","Oranges Herz"],["💙","Blaues Herz"],["💚","Grünes Herz"],["🌈","Regenbogen"],["🦄","Einhorn"],["🦚","Pfau"],["🦢","Schwan"],["🦋","Falter"],["🍭","Lutscher"],["🍬","Bonbon"],["🍩","Donut"],["🍓","Erdbeere"],["🔮","Zauberkugel"],["🧿","Glücksstein"],["🎵","Note"],["🎶","Melodie"],["👑","Goldkrone"],["🎁","Wunderbox"],["🎀","Schleife"],["🌺","Blüte"],["🌸","Blüte"],["⭐","Goldstern"],["🥇","Sieger"],["🎊","Konfetti"]]
+    [["👑","Krone"],["💎","Diamant"],["🧜‍♀️","Nixe"],["🪄","Zauberstab"],["🧚","Fee"],["👸","Prinzessin"],["🌻","Sonnenblume"],["🎈","Ballon"],["🧁","Cupcake"],["🚀","Rakete"],["🕊️","Taube"],["🪼","Qualle"],["☁️","Wolke"],["☀️","Sonne"],["🌷","Tulpe"],["🎉","Party"],["🌠","Sternschnuppe"],["🪞","Spiegel"],["🏆","Pokal"],["✨","Funken"],["💫","Komet"],["🌟","Stern"],["💖","Glitzerherz"],["💜","Lila Herz"],["🧡","Oranges Herz"],["💙","Blaues Herz"],["💚","Grünes Herz"],["🌈","Regenbogen"],["🦄","Einhorn"],["🦚","Pfau"],["🦢","Schwan"],["🦋","Falter"],["🍭","Lutscher"],["🍬","Bonbon"],["🍩","Donut"],["🍓","Erdbeere"],["🔮","Zauberkugel"],["🧿","Glücksstein"],["🎵","Note"],["🎶","Melodie"],["🏅","Medaille"],["🎁","Wunderbox"],["🎀","Schleife"],["🌺","Hibiskus"],["🌸","Kirschblüte"],["⭐","Goldstern"],["🥇","Sieger"],["🎊","Konfetti"]]
   ];
+
+  function sanitizeBookArray(arr) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const v of arr) {
+      const n = Number(v);
+      if (Number.isInteger(n) && n >= 0 && n < 48 && !seen.has(n)) {
+        seen.add(n);
+        out.push(n);
+      }
+    }
+    return out;
+  }
 
   let stickerState = { totalStars: 0, activeBook: 0, unlocked: [[],[],[],[]] };
   try {
     const saved = JSON.parse(localStorage.getItem("lernzauber_stickers_v2") || "null");
     if (saved && Array.isArray(saved.unlocked)) {
       stickerState = {
-        totalStars: Number(saved.totalStars) || 0,
-        activeBook: Math.min(3, Math.max(0, Number(saved.activeBook) || 0)),
-        unlocked: [0,1,2,3].map(i => Array.isArray(saved.unlocked[i]) ? saved.unlocked[i] : [])
+        totalStars: Math.max(0, Math.floor(Number(saved.totalStars) || 0)),
+        activeBook: Math.min(3, Math.max(0, Math.floor(Number(saved.activeBook) || 0))),
+        unlocked: [0,1,2,3].map(i => sanitizeBookArray(saved.unlocked[i]))
       };
     }
   } catch (_) {}
@@ -813,31 +926,30 @@
   function saveStickers() {
     try { localStorage.setItem("lernzauber_stickers_v2", JSON.stringify(stickerState)); } catch (_) {}
   }
+
+  let stickerPopTimer = null;
   function showStickerPopup(emoji, name, bookIdx) {
-    let pop = document.getElementById("sticker-win-popup");
-    if (!pop) {
-      pop = document.createElement("div");
-      pop.id = "sticker-win-popup";
-      pop.style.cssText = "position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(30,27,75,0.52);padding:16px;";
-      document.body.appendChild(pop);
-    }
-    pop.innerHTML = `<div style="background:linear-gradient(145deg,#fef9c3,#fde68a);border:5px solid #fff;border-radius:30px;padding:24px 28px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.35);max-width:340px;width:90%;">
+    const pop = document.getElementById("sticker-win-popup");
+    clearTimeout(stickerPopTimer);
+    pop.innerHTML = `<div class="modal-card">
       <div style="font-size:1.15rem;font-weight:900;color:#92400e;margin-bottom:6px;">🎉 Neuer Sticker in Heft ${bookIdx + 1}!</div>
       <div style="font-size:5rem;line-height:1.1;margin:8px 0;">${emoji}</div>
-      <div style="font-size:1.45rem;font-weight:900;color:#3b1f05;margin-bottom:14px;">${name}</div>
-      <button type="button" id="btn-close-sticker-pop" style="min-height:50px;padding:10px 28px;border-radius:999px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:3px solid #fff;font-size:1.15rem;font-weight:900;cursor:pointer;">Super! ✓</button>
+      <div style="font-size:1.45rem;font-weight:900;color:#3b1f05;margin-bottom:14px;">${escapeHtml(name)}</div>
+      <button type="button" class="modal-btn" id="btn-close-sticker-pop">Super! ✓</button>
     </div>`;
-    pop.style.display = "flex";
-    const closeBtn = document.getElementById("btn-close-sticker-pop");
-    const closePop = () => { pop.style.display = "none"; };
-    if (closeBtn) closeBtn.addEventListener("click", closePop);
-    pop.onclick = (e) => { if (e.target === pop) closePop(); };
-    setTimeout(closePop, 3200);
+    pop.classList.add("open");
+    const closePop = () => {
+      clearTimeout(stickerPopTimer);
+      stickerPopTimer = null;
+      pop.classList.remove("open");
+    };
+    document.getElementById("btn-close-sticker-pop").addEventListener("click", closePop);
+    pop.onclick = e => { if (e.target === pop) closePop(); };
+    stickerPopTimer = setTimeout(closePop, 3200);
   }
 
   function addPoint() {
     stickerState.totalStars++;
-    // Falls das aktuelle Heft voll ist, automatisch ins nächste freie Heft wechseln
     if (!Array.isArray(stickerState.unlocked) || stickerState.unlocked.length !== 4) {
       stickerState.unlocked = [[],[],[],[]];
     }
@@ -871,6 +983,7 @@
     const tabs = document.getElementById("book-tabs"); tabs.innerHTML = "";
     BOOK_TITLES.forEach((_, i) => {
       const b = document.createElement("button");
+      b.type = "button";
       b.className = "book-tab " + (stickerState.activeBook === i ? "active" : "");
       const cnt = stickerState.unlocked[i].length;
       b.textContent = `Heft ${i + 1} (${cnt}/48)`;
@@ -880,63 +993,125 @@
     const bIdx = stickerState.activeBook, arr = stickerState.unlocked[bIdx];
     document.getElementById("sticker-book-title").textContent = BOOK_TITLES[bIdx];
     document.getElementById("sticker-book-count").textContent = `${arr.length} / 48 Sticker`;
+    const allFull = stickerState.unlocked.every(a => a.length >= 48);
     const need = 5 - (stickerState.totalStars % 5);
-    document.getElementById("sticker-next-lbl").textContent = `Noch ${need} ★ bis zum nächsten Sticker!`;
+    document.getElementById("sticker-next-lbl").textContent = allFull
+      ? "Alle 4 Hefte sind voll! 🏆"
+      : `Noch ${need} ★ bis zum nächsten Sticker!`;
     document.getElementById("sticker-progress-fill").style.width = `${Math.round((arr.length / 48) * 100)}%`;
     const grid = document.getElementById("sticker-grid-full"); grid.innerHTML = "";
     BOOK_STICKERS[bIdx].forEach(([em, name], i) => {
       const ok = arr.includes(i);
       const d = document.createElement("div"); d.className = "sticker-card " + (ok ? "unlocked" : "locked");
-      d.innerHTML = `<div class="sc-em">${ok ? em : "?"}</div><div class="sc-lbl">${ok ? name : "#" + (i + 1)}</div>`;
+      d.innerHTML = `<div class="sc-em">${ok ? em : "?"}</div><div class="sc-lbl">${ok ? escapeHtml(name) : "#" + (i + 1)}</div>`;
       grid.appendChild(d);
     });
   }
-  document.querySelectorAll("[data-open-stickers]").forEach(b => b.addEventListener("click", () => { renderStickerPage(); showScreen("screen-stickers"); }));
   document.getElementById("btn-new-book").addEventListener("click", () => {
-    stickerState.activeBook = (stickerState.activeBook + 1) % 4; saveStickers(); renderStickerPage(); updateStickerLabels();
+    stickerState.activeBook = (stickerState.activeBook + 1) % 4;
+    saveStickers(); renderStickerPage(); updateStickerLabels();
   });
   document.getElementById("btn-clear-book").addEventListener("click", () => {
-    stickerState.unlocked[stickerState.activeBook] = []; saveStickers(); renderStickerPage(); updateStickerLabels();
+    const bIdx = stickerState.activeBook;
+    if (!confirm(`Möchtest du „${BOOK_TITLES[bIdx]}“ wirklich komplett leeren?`)) return;
+    stickerState.unlocked[bIdx] = [];
+    saveStickers(); renderStickerPage(); updateStickerLabels();
+    showBanner(`Heft ${bIdx + 1} geleert`, true);
   });
   document.getElementById("btn-reset-progress").addEventListener("click", () => {
-    stickerState = { totalStars: 0, activeBook: 0, unlocked: [[],[],[],[]] }; saveStickers(); updateStickerLabels(); showBanner("Spielstand zurückgesetzt", true);
+    if (!confirm("Möchtest du wirklich deinen gesamten Spielstand und alle 4 Stickerhefte zurücksetzen?")) return;
+    stickerState = { totalStars: 0, activeBook: 0, unlocked: [[],[],[],[]] };
+    saveStickers(); updateStickerLabels();
+    if (document.getElementById("screen-stickers").classList.contains("active")) renderStickerPage();
+    showBanner("Spielstand zurückgesetzt", true);
   });
 
   /* ==================== NAVIGATION, TON & VOLLBILD ==================== */
   function showScreen(id) {
+    clearPendingAdvance();
+    clearMemFlipTimer();
+    stopSpeech();
+    document.getElementById("mem-win-popup").classList.remove("open");
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById(id).classList.add("active"); playTone("tap");
+    const target = document.getElementById(id);
+    if (target) target.classList.add("active");
+    playTone("tap");
   }
-  document.querySelectorAll("[data-goto]").forEach(btn => btn.addEventListener("click", () => showScreen(btn.dataset.goto)));
+
+  // Event-Delegation: funktioniert auch für dynamisch eingefügte Buttons
+  document.addEventListener("click", e => {
+    const gotoBtn = e.target.closest("[data-goto]");
+    if (gotoBtn) {
+      showScreen(gotoBtn.dataset.goto);
+      return;
+    }
+    const stickerBtn = e.target.closest("[data-open-stickers]");
+    if (stickerBtn) {
+      renderStickerPage();
+      showScreen("screen-stickers");
+    }
+  });
+
   function syncSoundButtons() {
     document.querySelectorAll(".btn-sound-toggle").forEach(b => { b.textContent = soundOn ? "Ton an" : "Ton aus"; });
-    const ib = document.getElementById("intro-sound-btn"); if (ib) ib.textContent = soundOn ? "Ton an 🔊" : "Ton aus 🔇";
+    const ib = document.getElementById("intro-sound-btn");
+    if (ib) ib.textContent = soundOn ? "Ton an 🔊" : "Ton aus 🔇";
   }
-  document.querySelectorAll(".btn-sound-toggle").forEach(b => b.addEventListener("click", () => { soundOn = !soundOn; syncSoundButtons(); }));
-  document.getElementById("intro-sound-btn").addEventListener("click", e => { e.stopPropagation(); soundOn = !soundOn; syncSoundButtons(); });
-  function toggleFullscreen() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); } catch (_) {} }
+  function toggleSound() {
+    soundOn = !soundOn;
+    if (!soundOn) stopSpeech();
+    syncSoundButtons();
+  }
+  document.querySelectorAll(".btn-sound-toggle").forEach(b => b.addEventListener("click", toggleSound));
+  document.getElementById("intro-sound-btn").addEventListener("click", e => { e.stopPropagation(); toggleSound(); });
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function syncFullscreenButtons() {
+    const active = !!getFullscreenElement();
+    document.querySelectorAll(".btn-fs-toggle, #intro-fs-btn").forEach(b => {
+      b.textContent = active ? "⛶ Beenden" : "⛶ Vollbild";
+    });
+  }
+  function toggleFullscreen() {
+    try {
+      if (!getFullscreenElement()) {
+        const el = document.documentElement;
+        const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (fn) {
+          const p = fn.call(el);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      } else {
+        const fn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (fn) {
+          const p = fn.call(document);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      }
+    } catch (_) {}
+  }
+  document.addEventListener("fullscreenchange", syncFullscreenButtons);
+  document.addEventListener("webkitfullscreenchange", syncFullscreenButtons);
   document.querySelectorAll(".btn-fs-toggle").forEach(b => b.addEventListener("click", toggleFullscreen));
   document.getElementById("intro-fs-btn").addEventListener("click", e => { e.stopPropagation(); toggleFullscreen(); });
 
-
-  /* ==================== 2,8-SEK. REGENBOGEN-STERNENSTRUDEL (AUCH DIREKT IM STARTBILDSCHIRM) ==================== */
+  /* ==================== 2,8-SEK. REGENBOGEN-STERNENSTRUDEL ==================== */
   let swirlRunning = false;
   function drawStarShape(ctx, cx, cy, spikes, outerR, innerR, rot) {
-    let x = cx, y = cy;
     ctx.beginPath();
     for (let i = 0; i < spikes * 2; i++) {
       const r = i % 2 === 0 ? outerR : innerR;
       const a = rot + (i * Math.PI) / spikes;
-      x = cx + Math.cos(a) * r;
-      y = cy + Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.closePath();
     ctx.fill();
   }
 
-  // Hintergrund-Sternenstrudel, der direkt beim Öffnen des Startbildschirms sanft dreht
   const introCanvas = document.getElementById("swirl-canvas");
   let ambientSwirlId = null;
   function startAmbientSwirl() {
@@ -944,13 +1119,14 @@
     const introScreen = document.getElementById("screen-intro");
     if (!introScreen || !introScreen.classList.contains("active")) return;
     const ctx = introCanvas.getContext("2d");
+    introCanvas.classList.remove("transitioning");
     introCanvas.width = window.innerWidth;
     introCanvas.height = window.innerHeight;
     introCanvas.style.display = "block";
     const colors = ["#ff5c8a","#ff9e44","#ffe047","#4ade80","#38bdf8","#a78bfa","#f472b6"];
-    const stars = Array.from({length: 140}, (_, i) => ({
+    const stars = Array.from({length: 120}, (_, i) => ({
       angle: (i * 0.45) + Math.random() * 0.3,
-      dist: 0.06 + (i / 140) * 0.92,
+      dist: 0.06 + (i / 120) * 0.92,
       speed: 0.008 + Math.random() * 0.008,
       size: 5 + Math.random() * 7,
       rot: Math.random() * Math.PI,
@@ -965,7 +1141,7 @@
         st.angle += st.speed;
         st.rot += 0.03;
         const r = st.dist * maxR;
-        ctx.globalAlpha = 0.78;
+        ctx.globalAlpha = 0.72;
         ctx.fillStyle = st.color;
         drawStarShape(ctx, cx + Math.cos(st.angle) * r, cy + Math.sin(st.angle) * r, 5, st.size, st.size * 0.48, st.rot);
       });
@@ -987,7 +1163,8 @@
     swirlRunning = true;
     if (ambientSwirlId) cancelAnimationFrame(ambientSwirlId);
     playTone("ok");
-    const canvas = document.getElementById("swirl-canvas"), ctx = canvas.getContext("2d");
+    const canvas = introCanvas, ctx = canvas.getContext("2d");
+    canvas.classList.add("transitioning");
     canvas.width = window.innerWidth; canvas.height = window.innerHeight; canvas.style.display = "block";
     const cx = canvas.width / 2, cy = canvas.height / 2, colors = ["#ff5c8a","#ff9e44","#ffe047","#4ade80","#38bdf8","#a78bfa","#f472b6"];
     const stars = Array.from({length: 210}, (_, i) => ({
@@ -1011,25 +1188,45 @@
         drawStarShape(ctx, cx + Math.cos(st.angle) * r, cy + Math.sin(st.angle) * r, 5, st.size * (1 + p * 0.6), st.size * 0.48 * (1 + p * 0.6), st.rot);
       });
       if (elapsed < 2800) requestAnimationFrame(frame);
-      else { canvas.style.display = "none"; swirlRunning = false; showScreen("screen-menu"); }
+      else {
+        canvas.style.display = "none";
+        canvas.classList.remove("transitioning");
+        swirlRunning = false;
+        showScreen("screen-menu");
+      }
     }
     requestAnimationFrame(frame);
   }
   document.getElementById("screen-intro").addEventListener("click", launchFromIntro);
   document.getElementById("btn-intro-weiter").addEventListener("click", e => { e.stopPropagation(); launchFromIntro(); });
 
-  document.querySelectorAll("[data-acc]").forEach(btn => btn.addEventListener("click", () => { document.getElementById(btn.dataset.acc).classList.toggle("open"); }));
+  document.querySelectorAll("[data-acc]").forEach(btn => btn.addEventListener("click", () => {
+    document.getElementById(btn.dataset.acc).classList.toggle("open");
+  }));
   function bindChipRow(rowId, attr, activeClass, onSelect) {
     const row = document.getElementById(rowId); if (!row) return;
     row.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
       row.querySelectorAll(".chip").forEach(c => c.classList.remove("active","active-green","active-pink","active-purple","active-orange"));
-      btn.classList.add(activeClass); onSelect(btn.getAttribute(attr));
+      btn.classList.add(activeClass);
+      onSelect(btn.getAttribute(attr));
     }));
   }
-  function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
-  /* ==================== LESEN & RÄTSELN (PDF-GRUNDWORTSCHATZ) ==================== */
-  const EMOJI_MAP = {"Oma":"👵","Opa":"👴","Mama":"👩","Papa":"👨","Sofa":"🛋️","Auto":"🚗","Ball":"⚽","Buch":"📖","Bus":"🚌","Dach":"🏠","Eis":"🍦","Esel":"🫏","Fisch":"🐟","Fuß":"🦶","Haus":"🏠","Hose":"👖","Hut":"🎩","Igel":"🦔","Kind":"🧒","Kuli":"🖊️","Lampe":"💡","Maus":"🐭","Mond":"🌙","Mund":"👄","Nase":"👃","Nest":"🪺","Note":"🎵","Ofen":"🔥","Rose":"🌹","Saft":"🧃","Seil":"🪢","Stern":"⭐","Tasse":"☕","Tisch":"🪵","Tor":"🥅","Tür":"🚪","Wald":"🌲","Wolf":"🐺","Wurm":"🪱","Zug":"🚂","Uhr":"🕒","Baum":"🌳","Berg":"⛰️","Bild":"🖼️","Brot":"🍞","Hand":"✋","Hase":"🐰","Katze":"🐱","Milch":"🥛","Nacht":"🌃","Schule":"🏫","Sonne":"☀️","Wasser":"💧","Apfel":"🍎","Bär":"🐻","Blatt":"🍃","Brief":"✉️","Burg":"🏰","Fenster":"🪟","Hund":"🐶","Pferd":"🐴","Rad":"🚲","Schuh":"👟","Vogel":"🐦","Blumen":"🌸","Garten":"🌻","Musik":"🎶","Regen":"🌧️","Winter":"❄️","Bett":"🛏️","Brücke":"🌉","Feuer":"🔥","Stadt":"🏙️","Teller":"🍽️","Boot":"⛵","Schnee":"⛄","Stuhl":"🪑","Taxi":"🚕","See":"🌊","Meer":"🌊","Hahn":"🐓","Kaninchen":"🐇","Quelle":"💧"};
+  /* ==================== LESEN & RÄTSELN ==================== */
+  const EMOJI_MAP = {
+    "Oma":"👵","Opa":"👴","Mama":"👩","Papa":"👨","Sofa":"🛋️","Auto":"🚗","Ball":"⚽","Buch":"📖",
+    "Bus":"🚌","Dach":"🏡","Eis":"🍦","Esel":"🫏","Fisch":"🐟","Fuß":"🦶","Haus":"🏠","Hose":"👖",
+    "Hut":"🎩","Igel":"🦔","Kind":"🧒","Kuli":"🖊️","Lampe":"💡","Maus":"🐭","Mond":"🌙","Mund":"👄",
+    "Nase":"👃","Nest":"🪺","Note":"🎵","Ofen":"♨️","Rose":"🌹","Saft":"🧃","Seil":"🪢","Stern":"⭐",
+    "Tasse":"☕","Tor":"🥅","Tür":"🚪","Wald":"🌲","Wolf":"🐺","Wurm":"🪱","Zug":"🚂","Uhr":"🕒",
+    "Baum":"🌳","Berg":"⛰️","Bild":"🖼️","Brot":"🍞","Hand":"✋","Hase":"🐰","Katze":"🐱","Milch":"🥛",
+    "Nacht":"🌃","Schule":"🏫","Sonne":"☀️","Wasser":"💧","Apfel":"🍎","Bär":"🐻","Blatt":"🍃","Brief":"✉️",
+    "Burg":"🏰","Fenster":"🪟","Hund":"🐶","Pferd":"🐴","Rad":"🚲","Schuh":"👟","Vogel":"🐦","Blumen":"🌸",
+    "Garten":"🌻","Musik":"🎶","Regen":"🌧️","Winter":"❄️","Bett":"🛏️","Brücke":"🌉","Feuer":"🔥","Stadt":"🏙️",
+    "Teller":"🍽️","Boot":"⛵","Schnee":"❄️","Stuhl":"🪑","Taxi":"🚕","See":"🏞️","Meer":"🌊","Hahn":"🐓",
+    "Kaninchen":"🐇","Quelle":"💧"
+  };
+
   const RAW_WORDS = [
     ...["ab","am","an","da","es","im","in","ja","ob","so","um","zu","Oma","Opa","Mama","Papa","Sofa","Auto","Ball","Buch","Bus","Dach","Eis","Esel","Fisch","Fuß","Haus","Hose","Hut","Igel","Kind","Kuli","Lampe","Maus","Mond","Mund","Nase","Nest","Note","Ofen","Rose","Saft","Seil","Stern","Tasse","Tisch","Tor","Tür","Wald","Wolf","Wurm","Zug"].map(t=>[t,"1-2","leicht","wort"]),
     ...["aber","alle","als","auch","auf","aus","bei","bin","bis","blau","dann","das","der","die","doch","drei","du","ein","eine","er","erst","für","gut","hat","hier","ich","ihr","ist","kein","laut","lieb","mal","man","mein","mit","nach","neu","noch","nun","nur","rot","rund","sehr","sein","sich","sie","sind","Tag","Uhr","und","uns","von","vor","was","wir","wo","zwei"].map(t=>[t,"1-2","mittel","wort"]),
@@ -1043,7 +1240,7 @@
     ...["Abenteuer","Achtung","Bewegung","Bildung","Dankbarkeit","dringend","Ehrlichkeit","Einladung","Entscheidung","Erfahrung","Erinnerung","Erlaubnis","Ernährung","freundlich","Freiheit","fröhlich","Gefangenschaft","Gelegenheit","Gemeinschaft","Gerechtigkeit","Gleichheit","gründlich","herrlich","Hoffnung","Krankheit","Landschaft","möglich","Müdigkeit","Nachricht","Ordnung","pünktlich","Richtung","Sicherheit","Schwierigkeit","Traurigkeit","Übung","Umgebung","Veränderung","Verbindung","Verantwortung","Vergangenheit","Wahrheit","Zeitung","Zukunft"].map(t=>[t,"3-4","leicht","wort"]),
     ...["abgesehen","allerdings","bereits","besonders","bestätigen","bestimmt","betrachten","bezweifeln","dabei","dagegen","damals","dennoch","deshalb","deswegen","entgegen","entdecken","entwickeln","erfahren","ergreifen","erlauben","erreichen","erscheinen","erwarten","fast","insgesamt","inzwischen","manchmal","meistens","nämlich","niemals","nirgends","obwohl","seit","seitdem","sogar","sowieso","täglich","tatsächlich","trotzdem","übrigens","überhaupt","unbedingt","ungefähr","unterstützen","unterscheiden","untersuchen","vergleichen","verhalten","vermeiden","vermuten","versprechen","verwenden","verzeihen","voraus","vorbereiten","vorschlagen","vorstellen","weder","wenigstens","wiederholen","wider","zugleich","zunächst"].map(t=>[t,"3-4","mittel","wort"]),
     ...["aktuell","Alphabet","Apotheke","Apparat","April","Atmosphäre","außergewöhnlich","Automatik","Bibliothek","Charakter","Computer","Datum","Diskussion","Dschungel","empfohlen","Energie","Enthusiast","entscheidend","Experiment","Familie","Fantasie","Fotograf","Galerie","Garage","Geheimnis","Gewissen","Gymnasium","Horizont","Hygiene","Idee","inklusive","Instrument","Interview","Kamera","Katastrophe","Kilometer","Komma","Konferenz","kontrollieren","Konzert","körperlich","Krankenhaus","kreativ","Kultur","Lexikon","Lineal","Material","Medizin","Melodie","Minute","Museum","nervös","offiziell","Operation","Orchester","Original","parallel","Patient","Person","Pflanze","Physik","Pilot","Planet","Polizei","Porträt","Position","praktisch","Präsident","Prinzip","Problem","Programm","Projekt","Prozent","Prüfung","Publikum","Qualität","Radiergummi","Rezept","Rhythmus","riskant","Schokolade","Sekunde","Signal","Situation","speziell","Sport","Start","Struktur","Studium","Symbol","System","Tabelle","Technik","Telefon","Temperatur","Termin","Theater","Thema","Theorie","Tipp","Toleranz","traditionell","Training","Transport","Tunnel","typisch","Universität","Urlaub","Version","Video","Vulkan","Werkstatt","Wissen","Wissenschaft","Zentrum","Zirkus","zuverlässig"].map(t=>[t,"3-4","schwer","wort"]),
-    ...["das rote Auto","der blaue Ball","die kleine Maus","ein altes Buch","am Bus","im Haus","an der Tür","mit dem Fuß","die Oma im Sofa","ein Igel im Wald","der Wurm am Hut","die Nase im Wind","ein Eis am Tor","die Tasse auf dem Tisch","der Saft im Glas","ein Esel am See","der Fisch im Netz","die Lampe an","ein Nest im Baum","im dunklen Garten","die blauen Blumen","ein warmer Mantel","ein langer Arm","die offene Tür","am frühen Morgen","im kalten Winter","auf dem weichen Boden","in der großen Wohnung","auf dem Sofa","in der Dose","bei Oma","bei Opa","am See","auf dem Arm","auf dem Rad"].map(t=>[t,"1-2","leicht","gruppe"]),
+    ...["das rote Auto","der blaue Ball","die kleine Maus","ein altes Buch","am Bus","im Haus","an der Tür","mit dem Fuß","die Oma auf dem Sofa","ein Igel im Wald","der Wurm am Hut","die Nase im Wind","ein Eis am Tor","die Tasse auf dem Tisch","der Saft im Glas","ein Esel am See","der Fisch im Netz","die Lampe ist an","ein Nest im Baum","im dunklen Garten","die blauen Blumen","ein warmer Mantel","ein langer Arm","die offene Tür","am frühen Morgen","im kalten Winter","auf dem weichen Boden","in der großen Wohnung","neben dem Sofa","in der Dose","bei Oma","bei Opa","am See","auf dem Arm","auf dem Rad"].map(t=>[t,"1-2","leicht","gruppe"]),
     ...["ein guter Tag","die neue Uhr","mein alter Opa","auf dem runden Berg","vor der Tür","bei uns zu Hause","nach der Pause","unter dem blauen Himmel","mit dem roten Stift","zwei kleine Kinder","drei runde Bälle","laut rufen","lieb sein","neu malen","rot anmalen","gut essen","sehr schön","ein rundes Tor","für dich und mich","bei mir"].map(t=>[t,"1-2","mittel","gruppe"]),
     ...["ein großer Baum","die kleine Katze","ein schönes Bild","frisches Brot essen","kalte Milch trinken","in der Schule sitzen","im klaren Wasser spielen","in der dunklen Nacht","mit der Mutter lesen","neben dem Vater stehen","heute viel lachen","wieder nach Hause gehen","ein kurzes Lied singen","hoch in die Luft schauen","einen langen Namen schreiben","Zeit haben","ein guter Freund","der lange Brief","das schnelle Pferd","ein rotes Rad","die breite Straße","der blaue Korb","ein grünes Blatt","auf dem freien Feld","vor dem hohen Fenster","mit viel Geld","durch den tiefen Wald","ein heißer Tag","müde Beine","gesunde Äpfel","auf der alten Brücke","in der zweiten Klasse","eine lustige Geschichte","ein heißes Feuer","in der großen Stadt","eine laute Stimme","die richtige Antwort","zusammen spielen"].map(t=>[t,"1-2","schwer","gruppe"]),
     ...["die neue Adresse","am Anfang der Stunde","eine klare Antwort","eine schwere Aufgabe","ein schöner Ausflug","frisches Gemüse","ein großer Geburtstag","gute Gesundheit","eine kleine Gruppe","die halbe Insel","im neuen Kalender","bunte Kleidung","in der großen Küche","eine gute Lösung","eine laute Maschine","ein spannendes Abenteuer","eine wichtige Entscheidung","eine gute Erfahrung","eine schöne Erinnerung","eine nette Einladung","eine starke Gemeinschaft","eine weite Landschaft","eine wichtige Nachricht","große Verantwortung","eine sichere Zukunft"].map(t=>[t,"3-4","leicht","gruppe"]),
@@ -1058,15 +1255,20 @@
     ["Die kleine Maus Mia wohnt in einem warmen Haus. Jeden Morgen sucht sie im Garten ein Stück Käse. Danach spielt sie mit ihrem Freund, dem Igel, unter dem großen Apfelbaum.","1-2","mittel","geschichte"],
     ["Heute ist ein sonniger Tag. Tom und Lea fahren mit dem Fahrrad in den Wald. Dort sehen sie ein schnelles Reh und viele bunte Blumen. Am Abend essen alle zusammen ein leckeres Eis.","1-2","mittel","geschichte"],
     ["Oma backt am Sonntag einen großen Kuchen. Die ganze Familie sitzt gemütlich am Tisch und lacht laut. Zum Schluss liest Opa eine lustige Geschichte vor.","1-2","leicht","geschichte"],
+    ["Plötzlich zogen dunkle Wolken über die Stadt und es begann stark zu regnen. Zum Glück fanden Ben und Lisa schnell Schutz unter der alten Brücke. Als die Sonne wieder schien, sahen sie einen großen Regenbogen.","1-2","schwer","geschichte"],
     ["Am Freitag unternimmt unsere Klasse einen spannenden Ausflug an den See. Mit dem Boot fahren wir über das klare Wasser und beobachten die Enten am Ufer.","3-4","leicht","geschichte"],
     ["In der großen Bibliothek entdeckt Jonas ein altes Buch über das Weltall. Er liest über Planeten, Raketen und mutige Astronauten.","3-4","mittel","geschichte"],
     ["Das Orchester stimmt im Konzertsaal seine Instrumente. Als die Melodie beginnt, wird es im Publikum ganz still.","3-4","schwer","geschichte"]
   ];
+
   const READ_DATA = [], seenR = new Set();
   for (const [text, grade, level, type] of RAW_WORDS) {
-    const k = text.toLowerCase() + "|" + type; if (seenR.has(k)) continue; seenR.add(k);
+    const k = text + "|" + type;
+    if (seenR.has(k)) continue;
+    seenR.add(k);
     READ_DATA.push({ text, grade, level, type, emoji: EMOJI_MAP[text] || "" });
   }
+
   const ALPHABET = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","ä","ö","ü","ß"];
   const DIGRAPHS = ["ch","sch","ck","eu","äu","ei","au","ie","sp","st","tz","pf","qu","ng","nk"];
   const activeLetters = new Set(ALPHABET), activeDigraphs = new Set(DIGRAPHS);
@@ -1076,11 +1278,24 @@
     const lower = text.toLowerCase(), clean = lower.replace(/[^a-zäöüß]/g, "");
     if (!clean.length) return false;
     for (let i = 0; i < clean.length; i++) if (!activeLetters.has(clean[i])) return false;
-    for (const dg of DIGRAPHS) if (!activeDigraphs.has(dg) && lower.includes(dg)) return false;
+    for (const dg of DIGRAPHS) {
+      if (activeDigraphs.has(dg)) continue;
+      // Wenn "ch" deaktiviert ist, sollen "sch"-Wörter nur dann rausfliegen, wenn "sch" selbst auch aus ist
+      if (dg === "ch") {
+        if (lower.replace(/sch/g, "").includes("ch")) return false;
+      } else if (lower.includes(dg)) {
+        return false;
+      }
+    }
     return true;
   }
   function getFilteredReadPool() {
-    return READ_DATA.filter(item => (readCfg.type==="all"||item.type===readCfg.type) && (readCfg.grade==="all"||item.grade===readCfg.grade) && (readCfg.level==="all"||item.level===readCfg.level) && passesStrictFilter(item.text));
+    return READ_DATA.filter(item =>
+      (readCfg.type === "all" || item.type === readCfg.type) &&
+      (readCfg.grade === "all" || item.grade === readCfg.grade) &&
+      (readCfg.level === "all" || item.level === readCfg.level) &&
+      passesStrictFilter(item.text)
+    );
   }
   function updateReadHits() {
     const n = getFilteredReadPool().length;
@@ -1090,19 +1305,40 @@
   function buildFilterGrids() {
     const lg = document.getElementById("letter-grid"); lg.innerHTML = "";
     ALPHABET.forEach(ch => {
-      const b = document.createElement("button"); b.className = "letter-btn " + (activeLetters.has(ch) ? "on" : ""); b.textContent = ch.toUpperCase();
-      b.addEventListener("click", () => { activeLetters.has(ch) ? activeLetters.delete(ch) : activeLetters.add(ch); b.classList.toggle("on", activeLetters.has(ch)); updateReadHits(); });
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "letter-btn " + (activeLetters.has(ch) ? "on" : "");
+      b.textContent = ch.toUpperCase();
+      b.addEventListener("click", () => {
+        activeLetters.has(ch) ? activeLetters.delete(ch) : activeLetters.add(ch);
+        b.classList.toggle("on", activeLetters.has(ch));
+        updateReadHits();
+      });
       lg.appendChild(b);
     });
     const dg = document.getElementById("digraph-grid"); dg.innerHTML = "";
     DIGRAPHS.forEach(d => {
-      const b = document.createElement("button"); b.className = "letter-btn " + (activeDigraphs.has(d) ? "on" : ""); b.textContent = d;
-      b.addEventListener("click", () => { activeDigraphs.has(d) ? activeDigraphs.delete(d) : activeDigraphs.add(d); b.classList.toggle("on", activeDigraphs.has(d)); updateReadHits(); });
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "letter-btn " + (activeDigraphs.has(d) ? "on" : "");
+      b.textContent = d;
+      b.addEventListener("click", () => {
+        activeDigraphs.has(d) ? activeDigraphs.delete(d) : activeDigraphs.add(d);
+        b.classList.toggle("on", activeDigraphs.has(d));
+        updateReadHits();
+      });
       dg.appendChild(b);
     });
   }
-  document.getElementById("btn-letters-all").addEventListener("click", () => { ALPHABET.forEach(c=>activeLetters.add(c)); DIGRAPHS.forEach(d=>activeDigraphs.add(d)); buildFilterGrids(); updateReadHits(); });
-  document.getElementById("btn-letters-none").addEventListener("click", () => { activeLetters.clear(); activeDigraphs.clear(); buildFilterGrids(); updateReadHits(); });
+  document.getElementById("btn-letters-all").addEventListener("click", () => {
+    ALPHABET.forEach(c => activeLetters.add(c));
+    DIGRAPHS.forEach(d => activeDigraphs.add(d));
+    buildFilterGrids(); updateReadHits();
+  });
+  document.getElementById("btn-letters-none").addEventListener("click", () => {
+    activeLetters.clear(); activeDigraphs.clear();
+    buildFilterGrids(); updateReadHits();
+  });
   bindChipRow("read-mode-row",  "data-rmode",  "active-green",  v => { readCfg.mode = v; });
   bindChipRow("read-type-row",  "data-rtype",  "active",        v => { readCfg.type = v; updateReadHits(); });
   bindChipRow("read-grade-row", "data-grade",  "active-pink",   v => { readCfg.grade = v; updateReadHits(); });
@@ -1110,22 +1346,108 @@
   bindChipRow("font-row",       "data-font",   "active-green",  v => { readCfg.font = v; });
   bindChipRow("syl-row",        "data-syl",    "active-purple", v => { readCfg.syl = v === "1"; });
 
-  let readDeck = [], readTaskNum = 0, readScore = 0;
+  // Verlustfreie Silbenzerlegung: behält alle Konsonanten und Satzzeichen!
+  function splitWordSyllables(word) {
+    const rx = /[^aeiouyäöüAEIOUYÄÖÜ]*[aeiouyäöüAEIOUYÄÖÜ]+(?:[^aeiouyäöüAEIOUYÄÖÜ](?![aeiouyäöüAEIOUYÄÖÜ]))?/g;
+    const parts = [];
+    let lastIndex = 0, m;
+    while ((m = rx.exec(word)) !== null) {
+      parts.push(m[0]);
+      lastIndex = rx.lastIndex;
+    }
+    if (!parts.length) return [word];
+    if (lastIndex < word.length) {
+      parts[parts.length - 1] += word.slice(lastIndex);
+    }
+    return parts;
+  }
   function formatWordHtml(text) {
-    if (!readCfg.syl) return text;
-    return text.split(" ").map(w => {
-      const parts = w.match(/[^aeiouyäöüAEIOUYÄÖÜ]*[aeiouyäöüAEIOUYÄÖÜ]+(?:[^aeiouyäöüAEIOUYÄÖÜ](?![aeiouyäöüAEIOUYÄÖÜ]))?/g) || [w];
-      return parts.map((p,i)=>`<span class="${i%2===0?"syl-blue":"syl-red"}">${p}</span>`).join("");
-    }).join(" ");
+    if (!readCfg.syl) return escapeHtml(text);
+    return text.split(/([A-Za-zÄÖÜäöüß]+)/g).map(token => {
+      if (!token) return "";
+      if (!/^[A-Za-zÄÖÜäöüß]+$/.test(token)) return escapeHtml(token);
+      return splitWordSyllables(token)
+        .map((p, i) => `<span class="${i % 2 === 0 ? "syl-blue" : "syl-red"}">${escapeHtml(p)}</span>`)
+        .join("");
+    }).join("");
+  }
+
+  let readDeck = [], readTaskNum = 0, readScore = 0;
+  function getFontCls() {
+    return readCfg.font === "school" ? "font-school"
+      : readCfg.font === "va" ? "font-va"
+      : readCfg.font === "upper" ? "font-upper"
+      : readCfg.font === "lower" ? "font-lower" : "";
   }
   function nextReadTask() {
+    clearPendingAdvance();
     const pool = getFilteredReadPool(), stage = document.getElementById("read-play-stage");
-    if (!pool.length) { stage.innerHTML = `<div class="task-card"><p class="task-prompt">Keine passenden Treffer. Bitte mehr Buchstaben oder Lautgruppen aktivieren!</p><button class="top-btn btn-purple" data-goto="screen-read-setup">← Einstellungen</button></div>`; return; }
+    if (!pool.length) {
+      stage.innerHTML = `<div class="task-card"><p class="task-prompt">Keine passenden Treffer. Bitte mehr Buchstaben, Lautgruppen oder eine andere Stufe aktivieren!</p><button type="button" class="top-btn btn-purple" data-goto="screen-read-setup">← Einstellungen</button></div>`;
+      return;
+    }
+    const emojiPool = pool.filter(item => item.emoji);
+    const wantQuiz = emojiPool.length > 0 && (readCfg.mode === "quiz" || (readCfg.mode === "mix" && Math.random() < 0.5));
+
+    if (wantQuiz) {
+      const target = emojiPool[Math.floor(Math.random() * emojiPool.length)];
+      readTaskNum++;
+      document.getElementById("read-task-pill").textContent = `Aufgabe ${readTaskNum}`;
+      document.getElementById("read-score-pill").textContent = `⭐ ${readScore}`;
+
+      const distractors = new Set([target.text]);
+      const samePoolWords = shuffle(emojiPool.map(x => x.text));
+      for (const w of samePoolWords) {
+        if (distractors.size >= 4) break;
+        distractors.add(w);
+      }
+      if (distractors.size < 4) {
+        const fallbackWords = shuffle(Object.keys(EMOJI_MAP));
+        for (const w of fallbackWords) {
+          if (distractors.size >= 4) break;
+          distractors.add(w);
+        }
+      }
+      const options = shuffle(Array.from(distractors));
+      const fontCls = getFontCls();
+      let answered = false;
+
+      stage.innerHTML = `
+        <div class="task-card">
+          <p class="task-prompt">Welches Wort passt zum Bild?</p>
+          <div class="task-emoji">${target.emoji}</div>
+        </div>
+        <div class="opt-grid">${options.map(o => `<button type="button" class="opt-btn ${fontCls}" data-rw="${escapeHtml(o)}">${formatWordHtml(o)}</button>`).join("")}</div>`;
+
+      stage.querySelectorAll("[data-rw]").forEach(btn => btn.addEventListener("click", () => {
+        if (answered) return;
+        if (btn.dataset.rw === target.text) {
+          answered = true;
+          readScore++;
+          addPoint();
+          btn.classList.add("is-right");
+          stage.querySelectorAll("[data-rw]").forEach(b => { b.disabled = true; });
+          triggerStarRain();
+          pendingAdvanceTimer = setTimeout(nextReadTask, 750);
+        } else {
+          btn.classList.add("is-wrong");
+          btn.disabled = true;
+          triggerSpiralSad();
+        }
+      }));
+      return;
+    }
+
     if (!readDeck.length) readDeck = shuffle(pool);
-    const item = readDeck.pop(); readTaskNum++;
+    const item = readDeck.pop();
+    readTaskNum++;
     document.getElementById("read-task-pill").textContent = `Aufgabe ${readTaskNum}`;
     document.getElementById("read-score-pill").textContent = `⭐ ${readScore}`;
-    const fontCls = readCfg.font==="school"?"font-school":readCfg.font==="va"?"font-va":readCfg.font==="upper"?"font-upper":readCfg.font==="lower"?"font-lower":"";
+    const fontCls = getFontCls();
+    const quizHint = readCfg.mode === "quiz" && !emojiPool.length
+      ? `<p class="font-note">Für diesen Bereich gibt es keine Bilder – deshalb als Lesekarte angezeigt.</p>` : "";
+    let answered = false;
+
     stage.innerHTML = `
       <div class="read-top-controls">
         ${item.emoji ? `<div class="read-img-box" id="read-emoji">${item.emoji}</div><button type="button" class="btn-show-img" id="btn-toggle-img">🖼️ Bild zeigen</button>` : ""}
@@ -1133,47 +1455,107 @@
       </div>
       <div class="task-card">
         <p class="task-prompt">Lies laut vor!</p>
-        <div class="task-word ${fontCls}${item.type==="geschichte"?" story-text":""}">${formatWordHtml(item.text)}</div>
+        <div class="task-word ${fontCls}${item.type === "geschichte" ? " story-text" : ""}">${formatWordHtml(item.text)}</div>
+        ${quizHint}
       </div>
       <div class="read-actions-outside">
         <button type="button" class="btn-judge retry" id="btn-read-wrong">↻ Nochmal üben</button>
         <button type="button" class="btn-judge right" id="btn-read-right">★ Richtig gelesen!</button>
       </div>`;
-    const ib = document.getElementById("btn-toggle-img"); if (ib) ib.addEventListener("click", () => { const em = document.getElementById("read-emoji"); em.style.display = em.style.display==="block"?"none":"block"; });
-    document.getElementById("btn-read-speak").addEventListener("click", () => speakText(item.text));
-    document.getElementById("btn-read-wrong").addEventListener("click", triggerSpiralSad);
-    document.getElementById("btn-read-right").addEventListener("click", () => { readScore++; addPoint(); triggerStarRain(); setTimeout(nextReadTask, 750); });
-  }
-  document.getElementById("btn-start-read").addEventListener("click", () => { readDeck=[]; readTaskNum=0; readScore=0; showScreen("screen-read-play"); nextReadTask(); });
 
-  /* ==================== DER, DIE, DAS? (MIT THEMEN) ==================== */
+    const ib = document.getElementById("btn-toggle-img");
+    if (ib) ib.addEventListener("click", () => {
+      const em = document.getElementById("read-emoji");
+      const open = em.style.display === "block";
+      em.style.display = open ? "none" : "block";
+      ib.textContent = open ? "🖼️ Bild zeigen" : "🙈 Bild verstecken";
+    });
+    document.getElementById("btn-read-speak").addEventListener("click", () => speakText(item.text));
+    document.getElementById("btn-read-wrong").addEventListener("click", () => {
+      if (answered) return;
+      triggerSpiralSad();
+    });
+    document.getElementById("btn-read-right").addEventListener("click", () => {
+      if (answered) return;
+      answered = true;
+      document.getElementById("btn-read-right").disabled = true;
+      document.getElementById("btn-read-wrong").disabled = true;
+      readScore++;
+      addPoint();
+      triggerStarRain();
+      pendingAdvanceTimer = setTimeout(nextReadTask, 750);
+    });
+  }
+  document.getElementById("btn-start-read").addEventListener("click", () => {
+    readDeck = []; readTaskNum = 0; readScore = 0;
+    showScreen("screen-read-play");
+    nextReadTask();
+  });
+
+  /* ==================== DER, DIE, DAS? (MIT THEMEN, ALLE KOMBINATIONEN BEFÜLLT) ==================== */
   const ART_WORDS = [
-    ["Hund","der","leicht","🐶","tiere"],["Katze","die","leicht","🐱","tiere"],["Maus","die","leicht","🐭","tiere"],["Hase","der","leicht","🐰","tiere"],["Bär","der","leicht","🐻","tiere"],["Fisch","der","leicht","🐟","tiere"],["Vogel","der","leicht","🐦","tiere"],["Pferd","das","leicht","🐴","tiere"],["Esel","der","leicht","🫏","tiere"],["Igel","der","leicht","🦔","tiere"],["Kuh","die","leicht","🐮","tiere"],["Schaf","das","leicht","🐑","tiere"],["Ente","die","leicht","🦆","tiere"],["Eule","die","leicht","🦉","tiere"],["Biene","die","leicht","🐝","tiere"],["Schmetterling","der","schwer","🦋","tiere"],
-    ["Apfel","der","leicht","🍎","essen"],["Brot","das","leicht","🍞","essen"],["Eis","das","leicht","🍦","essen"],["Butter","die","mittel","🧈","essen"],["Käse","der","mittel","🧀","essen"],["Erdbeere","die","mittel","🍓","essen"],["Kirsche","die","mittel","🍒","essen"],["Gurke","die","mittel","🥒","essen"],["Obst","das","mittel","🍇","essen"],["Milch","die","leicht","🥛","essen"],["Saft","der","leicht","🧃","essen"],["Kuchen","der","mittel","🎂","essen"],
-    ["Baum","der","leicht","🌳","natur"],["Blume","die","leicht","🌸","natur"],["Rose","die","leicht","🌹","natur"],["Blatt","das","mittel","🍃","natur"],["Wald","der","leicht","🌲","natur"],["Wiese","die","leicht","🌿","natur"],["Sonne","die","leicht","☀️","natur"],["Mond","der","leicht","🌙","natur"],["Wolke","die","leicht","☁️","natur"],["Regen","der","mittel","🌧️","natur"],["Schnee","der","mittel","⛄","natur"],["Winter","der","mittel","❄️","natur"],["Wasser","das","leicht","💧","natur"],["Gewitter","das","schwer","⛈️","natur"],
-    ["Auto","das","leicht","🚗","alltag"],["Ball","der","leicht","⚽","alltag"],["Bett","das","leicht","🛏️","alltag"],["Buch","das","leicht","📖","alltag"],["Bus","der","leicht","🚌","alltag"],["Haus","das","leicht","🏠","alltag"],["Hose","die","leicht","👖","alltag"],["Hut","der","leicht","🎩","alltag"],["Lampe","die","leicht","💡","alltag"],["Schule","die","leicht","🏫","alltag"],["Sofa","das","leicht","🛋️","alltag"],["Stuhl","der","leicht","🪑","alltag"],["Tasse","die","leicht","☕","alltag"],["Tisch","der","leicht","🪵","alltag"],["Tür","die","leicht","🚪","alltag"],["Uhr","die","leicht","🕒","alltag"],["Zug","der","leicht","🚂","alltag"],["Brief","der","mittel","✉️","alltag"],["Fahrrad","das","mittel","🚲","alltag"],["Fenster","das","mittel","🪟","alltag"],["Flugzeug","das","mittel","✈️","alltag"],["Schlüssel","der","mittel","🔑","alltag"],["Schere","die","mittel","✂️","alltag"],["Computer","der","schwer","💻","alltag"],["Kamera","die","schwer","📷","alltag"],["Bibliothek","die","schwer","🏛️","alltag"],["Instrument","das","schwer","🎺","alltag"]
+    ["Hund","der","leicht","🐶","tiere"],["Katze","die","leicht","🐱","tiere"],["Maus","die","leicht","🐭","tiere"],["Hase","der","leicht","🐰","tiere"],["Bär","der","leicht","🐻","tiere"],["Fisch","der","leicht","🐟","tiere"],["Vogel","der","leicht","🐦","tiere"],["Pferd","das","leicht","🐴","tiere"],["Esel","der","leicht","🫏","tiere"],["Igel","der","leicht","🦔","tiere"],["Kuh","die","leicht","🐮","tiere"],["Schaf","das","leicht","🐑","tiere"],["Ente","die","leicht","🦆","tiere"],["Eule","die","leicht","🦉","tiere"],["Biene","die","leicht","🐝","tiere"],
+    ["Frosch","der","mittel","🐸","tiere"],["Fuchs","der","mittel","🦊","tiere"],["Löwe","der","mittel","🦁","tiere"],["Tiger","der","mittel","🐯","tiere"],["Giraffe","die","mittel","🦒","tiere"],["Pinguin","der","mittel","🐧","tiere"],["Delfin","der","mittel","🐬","tiere"],
+    ["Schmetterling","der","schwer","🦋","tiere"],["Eichhörnchen","das","schwer","🐿️","tiere"],["Nilpferd","das","schwer","🦛","tiere"],["Schildkröte","die","schwer","🐢","tiere"],["Krokodil","das","schwer","🐊","tiere"],
+    ["Apfel","der","leicht","🍎","essen"],["Brot","das","leicht","🍞","essen"],["Eis","das","leicht","🍦","essen"],["Milch","die","leicht","🥛","essen"],["Saft","der","leicht","🧃","essen"],
+    ["Butter","die","mittel","🧈","essen"],["Käse","der","mittel","🧀","essen"],["Erdbeere","die","mittel","🍓","essen"],["Kirsche","die","mittel","🍒","essen"],["Gurke","die","mittel","🥒","essen"],["Obst","das","mittel","🍇","essen"],["Kuchen","der","mittel","🎂","essen"],
+    ["Kartoffel","die","schwer","🥔","essen"],["Schokolade","die","schwer","🍫","essen"],["Gemüse","das","schwer","🥦","essen"],["Brezel","die","schwer","🥨","essen"],["Spaghetti","die","schwer","🍝","essen"],
+    ["Baum","der","leicht","🌳","natur"],["Blume","die","leicht","🌸","natur"],["Rose","die","leicht","🌹","natur"],["Wald","der","leicht","🌲","natur"],["Wiese","die","leicht","🌿","natur"],["Sonne","die","leicht","☀️","natur"],["Mond","der","leicht","🌙","natur"],["Wolke","die","leicht","☁️","natur"],["Wasser","das","leicht","💧","natur"],
+    ["Blatt","das","mittel","🍃","natur"],["Regen","der","mittel","🌧️","natur"],["Schnee","der","mittel","❄️","natur"],["Winter","der","mittel","❄️","natur"],
+    ["Gewitter","das","schwer","⛈️","natur"],["Regenbogen","der","schwer","🌈","natur"],["Landschaft","die","schwer","🏞️","natur"],["Vulkan","der","schwer","🌋","natur"],
+    ["Auto","das","leicht","🚗","alltag"],["Ball","der","leicht","⚽","alltag"],["Bett","das","leicht","🛏️","alltag"],["Buch","das","leicht","📖","alltag"],["Bus","der","leicht","🚌","alltag"],["Haus","das","leicht","🏠","alltag"],["Hose","die","leicht","👖","alltag"],["Hut","der","leicht","🎩","alltag"],["Lampe","die","leicht","💡","alltag"],["Schule","die","leicht","🏫","alltag"],["Sofa","das","leicht","🛋️","alltag"],["Stuhl","der","leicht","🪑","alltag"],["Tasse","die","leicht","☕","alltag"],["Tür","die","leicht","🚪","alltag"],["Uhr","die","leicht","🕒","alltag"],["Zug","der","leicht","🚂","alltag"],
+    ["Brief","der","mittel","✉️","alltag"],["Fahrrad","das","mittel","🚲","alltag"],["Fenster","das","mittel","🪟","alltag"],["Flugzeug","das","mittel","✈️","alltag"],["Schlüssel","der","mittel","🔑","alltag"],["Schere","die","mittel","✂️","alltag"],
+    ["Computer","der","schwer","💻","alltag"],["Kamera","die","schwer","📷","alltag"],["Bibliothek","die","schwer","🏛️","alltag"],["Instrument","das","schwer","🎺","alltag"]
   ];
   let artTheme = "all", artLevel = "all", artDeck = [], artTaskNum = 0, artScore = 0;
-  function getArtPool() { return ART_WORDS.filter(w => (artTheme==="all"||w[4]===artTheme) && (artLevel==="all"||w[2]===artLevel)); }
-  function updateArtHits() { document.getElementById("art-hit-badge").textContent = `${getArtPool().length} Wörter`; }
-  bindChipRow("art-theme-row", "data-atheme", "active-pink", v => { artTheme = v; updateArtHits(); });
-  bindChipRow("art-level-row", "data-alevel", "active-pink", v => { artLevel = v; updateArtHits(); });
+  function getArtPool() {
+    return ART_WORDS.filter(w => (artTheme === "all" || w[4] === artTheme) && (artLevel === "all" || w[2] === artLevel));
+  }
+  function updateArtHits() {
+    document.getElementById("art-hit-badge").textContent = `${getArtPool().length} Wörter`;
+  }
+  bindChipRow("art-theme-row", "data-atheme", "active-pink", v => { artTheme = v; artDeck = []; updateArtHits(); });
+  bindChipRow("art-level-row", "data-alevel", "active-pink", v => { artLevel = v; artDeck = []; updateArtHits(); });
+
   function nextArtTask() {
-    const pool = getArtPool(); if (!pool.length) return;
+    clearPendingAdvance();
+    const pool = getArtPool(), stage = document.getElementById("art-play-stage");
+    if (!pool.length) {
+      stage.innerHTML = `<div class="task-card"><p class="task-prompt">Für diese Auswahl gibt es leider keine Wörter. Bitte wähle ein anderes Thema oder eine andere Stufe!</p><button type="button" class="top-btn btn-purple" data-goto="screen-art-setup">← Einstellungen</button></div>`;
+      return;
+    }
     if (!artDeck.length) artDeck = shuffle(pool);
-    const [word, article, , emoji] = artDeck.pop(); artTaskNum++;
+    const [word, article, , emoji] = artDeck.pop();
+    artTaskNum++;
     document.getElementById("art-task-pill").textContent = `Aufgabe ${artTaskNum}`;
     document.getElementById("art-score-pill").textContent = `⭐ ${artScore}`;
-    const stage = document.getElementById("art-play-stage");
-    stage.innerHTML = `<div class="task-card"><p class="task-prompt">Welcher Artikel passt?</p><div class="task-emoji">${emoji}</div><div class="task-word">${word}</div></div><div class="opt-grid cols-3"><button class="opt-btn art-der" data-a="der">der</button><button class="opt-btn art-die" data-a="die">die</button><button class="opt-btn art-das" data-a="das">das</button></div>`;
+    let answered = false;
+
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">Welcher Artikel passt?</p><div class="task-emoji">${emoji}</div><div class="task-word">${escapeHtml(word)}</div></div><div class="opt-grid cols-3"><button type="button" class="opt-btn art-der" data-a="der">der</button><button type="button" class="opt-btn art-die" data-a="die">die</button><button type="button" class="opt-btn art-das" data-a="das">das</button></div>`;
     stage.querySelectorAll("[data-a]").forEach(btn => btn.addEventListener("click", () => {
-      if (btn.dataset.a === article) { artScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextArtTask, 750); }
-      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+      if (answered) return;
+      if (btn.dataset.a === article) {
+        answered = true;
+        artScore++;
+        addPoint();
+        btn.classList.add("is-right");
+        stage.querySelectorAll("[data-a]").forEach(b => { b.disabled = true; });
+        triggerStarRain();
+        pendingAdvanceTimer = setTimeout(nextArtTask, 750);
+      } else {
+        btn.classList.add("is-wrong");
+        btn.disabled = true;
+        triggerSpiralSad();
+      }
     }));
   }
-  document.getElementById("btn-start-art").addEventListener("click", () => { artDeck=[]; artTaskNum=0; artScore=0; showScreen("screen-art-play"); nextArtTask(); });
+  document.getElementById("btn-start-art").addEventListener("click", () => {
+    artDeck = []; artTaskNum = 0; artScore = 0;
+    showScreen("screen-art-play");
+    nextArtTask();
+  });
 
-  /* ==================== BILDER-MEMORY (THEMEN + GROSSE KARTEN) ==================== */
+  /* ==================== BILDER-MEMORY ==================== */
   const MEM_THEMES = {
     tiere: ["🐶","🐱","🐰","🐻","🐼","🦁","🐴","🐮","🐷","🐑","🐘","🦒","🦔","🦌","🐓","🦆","🦉","🐧","🐸","🐢","🐟","🐳","🦀","🐌","🦋","🐞","🐝","🐵","🦓","🦘"],
     natur: ["🌸","🌻","🌹","🌷","🍀","🌲","🌳","🌴","☀️","🌙","🌈","⛄","🍎","🍐","🍌","🍓","🍒","🍇","🍉","🍍","🍋","🍊","🥝","🥕","🌽","🥦","🍄","🍁","🌼","🌵"],
@@ -1181,167 +1563,449 @@
   };
   const ALL_MEM = [...MEM_THEMES.tiere, ...MEM_THEMES.natur, ...MEM_THEMES.alltag];
   let memCfg = { players: 1, pairs: 10, theme: "all", name1: "Spieler 1", name2: "Spieler 2" };
-  try { memCfg.name1 = localStorage.getItem("lz_mem_n1") || "Spieler 1"; memCfg.name2 = localStorage.getItem("lz_mem_n2") || "Spieler 2"; } catch (_) {}
-  document.getElementById("mem-name-1").value = memCfg.name1; document.getElementById("mem-name-2").value = memCfg.name2;
+  try {
+    memCfg.name1 = localStorage.getItem("lz_mem_n1") || "Spieler 1";
+    memCfg.name2 = localStorage.getItem("lz_mem_n2") || "Spieler 2";
+  } catch (_) {}
+  document.getElementById("mem-name-1").value = memCfg.name1;
+  document.getElementById("mem-name-2").value = memCfg.name2;
+
+  function syncMemPlayerUI() {
+    document.querySelectorAll("#mem-player-row .chip").forEach(c => {
+      c.classList.remove("active","active-green","active-pink","active-purple","active-orange");
+      if (Number(c.getAttribute("data-mp")) === memCfg.players) c.classList.add("active-purple");
+    });
+    document.getElementById("btn-mem-p1-switch").classList.toggle("is-active-mode", memCfg.players === 1);
+    document.getElementById("btn-mem-p2-switch").classList.toggle("is-active-mode", memCfg.players === 2);
+  }
   bindChipRow("mem-pair-row", "data-pairs", "active-orange", v => { memCfg.pairs = Number(v); });
   bindChipRow("mem-theme-row", "data-mtheme", "active", v => { memCfg.theme = v; });
-  bindChipRow("mem-player-row", "data-mp", "active-purple", v => { memCfg.players = Number(v); });
+  bindChipRow("mem-player-row", "data-mp", "active-purple", v => { memCfg.players = Number(v); syncMemPlayerUI(); });
 
-  let memDeck = [], memFlipped = [], memLocked = false, memMoves = 0, memTurn = 0, memScores = [0,0];
+  let memDeck = [], memFlipped = [], memLocked = false, memMoves = 0, memTurn = 0, memScores = [0, 0];
   function renderMemBar() {
     document.getElementById("mem-moves-pill").textContent = `Züge: ${memMoves}`;
     document.getElementById("mem-goal-lbl").textContent = `Finde alle ${memCfg.pairs} Paare!`;
     const bar = document.getElementById("mem-player-bar");
+    const n1 = escapeHtml(memCfg.name1), n2 = escapeHtml(memCfg.name2);
+    const totalFound = memScores[0] + memScores[1];
     bar.innerHTML = memCfg.players === 1
-      ? `<span class="mem-pill active">${memCfg.name1}: ${memScores[0]} Paare</span>`
-      : `<span class="mem-pill ${memTurn===0?"active":""}">${memCfg.name1}: ${memScores[0]}</span><span class="mem-pill ${memTurn===1?"active":""}">${memCfg.name2}: ${memScores[1]}</span>`;
+      ? `<span class="mem-pill active">${n1}: ${totalFound} / ${memCfg.pairs} Paare</span>`
+      : `<span class="mem-pill ${memTurn === 0 ? "active" : ""}">${n1}: ${memScores[0]}</span><span class="mem-pill ${memTurn === 1 ? "active" : ""}">${n2}: ${memScores[1]}</span>`;
   }
   function layoutMemGrid() {
-    const grid = document.getElementById("mem-grid"), total = memDeck.length; if (!total) return;
+    const grid = document.getElementById("mem-grid"), total = memDeck.length;
+    if (!total) return;
     const w = grid.parentElement.clientWidth - 12, h = grid.parentElement.clientHeight - 12, isLand = w >= h;
-    const cols = total===20 ? (isLand?5:4) : total===40 ? (isLand?8:5) : (isLand?10:6);
+    const cols = total === 20 ? (isLand ? 5 : 4) : total === 40 ? (isLand ? 8 : 5) : (isLand ? 10 : 6);
     const rows = Math.ceil(total / cols), gap = 8;
-    const cw = Math.floor((w - gap*(cols-1)) / cols), ch = Math.floor((h - gap*(rows-1)) / rows);
-    const cardW = Math.max(38, cw), cardH = Math.max(38, ch);
-    const minSide = Math.min(cardW, cardH);
+    const cw = Math.floor((w - gap * (cols - 1)) / cols), ch = Math.floor((h - gap * (rows - 1)) / rows);
+    const minSide = Math.min(Math.max(36, cw), Math.max(36, ch));
     grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
     grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
     grid.style.setProperty("--mem-emoji-size", Math.floor(minSide * 0.56) + "px");
   }
+  function showMemVictory() {
+    addPoint();
+    let msg = "";
+    if (memCfg.players === 1) {
+      msg = `Alle ${memCfg.pairs} Paare in ${memMoves} Zügen gefunden!`;
+    } else if (memScores[0] > memScores[1]) {
+      msg = `${memCfg.name1} gewinnt mit ${memScores[0]} : ${memScores[1]}!`;
+    } else if (memScores[1] > memScores[0]) {
+      msg = `${memCfg.name2} gewinnt mit ${memScores[1]} : ${memScores[0]}!`;
+    } else {
+      msg = `Unentschieden! (${memScores[0]} : ${memScores[1]})`;
+    }
+    triggerStarRain("Gewonnen! 🎉");
+    const pop = document.getElementById("mem-win-popup");
+    pop.innerHTML = `<div class="modal-card">
+      <div style="font-size:3.6rem;margin-bottom:6px;">🏆</div>
+      <div style="font-size:1.5rem;font-weight:900;color:#92400e;margin-bottom:8px;">Geschafft!</div>
+      <div style="font-size:1.15rem;font-weight:800;color:#3b1f05;margin-bottom:16px;">${escapeHtml(msg)}</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="modal-btn" id="btn-mem-play-again">🔄 Nochmal</button>
+        <button type="button" class="modal-btn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);" id="btn-mem-to-menu">🏠 Spiele</button>
+      </div>
+    </div>`;
+    pop.classList.add("open");
+    document.getElementById("btn-mem-play-again").addEventListener("click", () => {
+      pop.classList.remove("open");
+      startMemory();
+    });
+    document.getElementById("btn-mem-to-menu").addEventListener("click", () => {
+      pop.classList.remove("open");
+      showScreen("screen-menu");
+    });
+  }
   function startMemory() {
+    clearMemFlipTimer();
+    document.getElementById("mem-win-popup").classList.remove("open");
     memCfg.name1 = document.getElementById("mem-name-1").value.trim() || "Spieler 1";
     memCfg.name2 = document.getElementById("mem-name-2").value.trim() || "Spieler 2";
-    try { localStorage.setItem("lz_mem_n1", memCfg.name1); localStorage.setItem("lz_mem_n2", memCfg.name2); } catch (_) {}
+    try {
+      localStorage.setItem("lz_mem_n1", memCfg.name1);
+      localStorage.setItem("lz_mem_n2", memCfg.name2);
+    } catch (_) {}
     const pool = memCfg.theme === "all" ? ALL_MEM : MEM_THEMES[memCfg.theme];
     const icons = shuffle(pool).slice(0, memCfg.pairs);
     memDeck = shuffle(icons.concat(icons)).map((em, idx) => ({ id: idx, em, open: false, matched: false }));
-    memFlipped=[]; memLocked=false; memMoves=0; memTurn=0; memScores=[0,0];
-    showScreen("screen-memory-play"); renderMemBar();
+    memFlipped = []; memLocked = false; memMoves = 0; memTurn = 0; memScores = [0, 0];
+    showScreen("screen-memory-play");
+    syncMemPlayerUI();
+    renderMemBar();
     const grid = document.getElementById("mem-grid"); grid.innerHTML = "";
     memDeck.forEach((c, i) => {
-      const btn = document.createElement("button"); btn.className = "mem-card";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mem-card";
       btn.innerHTML = `<div class="mem-inner"><div class="mem-face mem-back">✦</div><div class="mem-face mem-front"><span class="mem-emoji">${c.em}</span></div></div>`;
-      btn.addEventListener("click", () => onMemClick(i, btn)); grid.appendChild(btn);
+      btn.addEventListener("click", () => onMemClick(i, btn));
+      grid.appendChild(btn);
     });
     requestAnimationFrame(layoutMemGrid);
   }
   function onMemClick(i, btn) {
     if (memLocked || memDeck[i].open || memDeck[i].matched) return;
-    playTone("tap"); memDeck[i].open = true; btn.classList.add("flipped"); memFlipped.push({i,btn});
+    playTone("tap");
+    memDeck[i].open = true;
+    btn.classList.add("flipped");
+    memFlipped.push({ i, btn });
     if (memFlipped.length < 2) return;
-    memMoves++; const [a,b] = memFlipped;
+    memMoves++;
+    const [a, b] = memFlipped;
     if (memDeck[a.i].em === memDeck[b.i].em) {
-      memDeck[a.i].matched = memDeck[b.i].matched = true; a.btn.classList.add("matched"); b.btn.classList.add("matched");
-      memScores[memTurn]++; playTone("ok"); memFlipped=[]; renderMemBar();
+      memDeck[a.i].matched = memDeck[b.i].matched = true;
+      a.btn.classList.add("matched");
+      b.btn.classList.add("matched");
+      memScores[memTurn]++;
+      playTone("ok");
+      memFlipped = [];
+      renderMemBar();
+      if (memScores[0] + memScores[1] >= memCfg.pairs) {
+        pendingAdvanceTimer = setTimeout(showMemVictory, 450);
+      }
     } else {
-      memLocked = true; playTone("bad");
-      setTimeout(() => {
-        memDeck[a.i].open = memDeck[b.i].open = false; a.btn.classList.remove("flipped"); b.btn.classList.remove("flipped");
-        memFlipped=[]; if (memCfg.players===2) memTurn = memTurn===0?1:0; memLocked=false; renderMemBar();
+      memLocked = true;
+      playTone("bad");
+      const snapDeck = memDeck;
+      memFlipTimer = setTimeout(() => {
+        memFlipTimer = null;
+        if (snapDeck !== memDeck) return;
+        memDeck[a.i].open = memDeck[b.i].open = false;
+        a.btn.classList.remove("flipped");
+        b.btn.classList.remove("flipped");
+        memFlipped = [];
+        if (memCfg.players === 2) memTurn = memTurn === 0 ? 1 : 0;
+        memLocked = false;
+        renderMemBar();
       }, 950);
     }
   }
   document.getElementById("btn-start-mem").addEventListener("click", startMemory);
   document.getElementById("btn-mem-restart").addEventListener("click", startMemory);
-  document.getElementById("btn-mem-p1-switch").addEventListener("click", () => { memCfg.players=1; memTurn=0; renderMemBar(); });
-  document.getElementById("btn-mem-p2-switch").addEventListener("click", () => { memCfg.players=2; renderMemBar(); });
-  window.addEventListener("resize", () => { if (document.getElementById("screen-memory-play").classList.contains("active")) layoutMemGrid(); });
+  document.getElementById("btn-mem-p1-switch").addEventListener("click", () => {
+    memCfg.players = 1; memTurn = 0; syncMemPlayerUI(); renderMemBar();
+  });
+  document.getElementById("btn-mem-p2-switch").addEventListener("click", () => {
+    memCfg.players = 2; syncMemPlayerUI(); renderMemBar();
+  });
+  window.addEventListener("resize", () => {
+    if (document.getElementById("screen-memory-play").classList.contains("active")) layoutMemGrid();
+  });
 
-  /* ==================== UHR-ZAUBER ==================== */
+  /* ==================== UHR-ZAUBER (ABLESEN, STELLEN & GESCHICHTEN) ==================== */
   let clockMode = "read", clockLevel = "leicht", clockTaskNum = 0, clockScore = 0;
   bindChipRow("clock-mode-row", "data-cmode", "active-purple", v => { clockMode = v; });
   bindChipRow("clock-level-row", "data-clevel", "active-green", v => { clockLevel = v; });
+
+  const CLOCK_STORIES = [
+    h => `Tim steht morgens auf. Wie spät ist es auf seiner Uhr?`,
+    h => `Mia packt ihren Schulranzen. Welche Uhrzeit zeigt der Wecker?`,
+    h => `Die große Pause beginnt! Wie spät ist es?`,
+    h => `Es gibt Mittagessen in der Küche. Lies die Uhrzeit ab!`,
+    h => `Ben trifft sich mit seiner Freundin im Park. Wie spät ist es?`,
+    h => `Die Fußball-Stunde startet gleich. Was zeigt die Uhr?`,
+    h => `Oma holt die Kinder ab. Welche Zeit zeigt die Uhr?`,
+    h => `Es ist Zeit für eine Geschichte vor dem Schlafen. Wie spät ist es?`
+  ];
+
   function drawClockSvg(h, m) {
-    const minAng = m*6, hrAng = (h%12)*30 + m*0.5; let nums = "";
-    for (let i = 1; i <= 12; i++) { const a = (i*30-90)*Math.PI/180; nums += `<text x="${100+Math.cos(a)*74}" y="${100+Math.sin(a)*74}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="900" fill="#2e1065">${i}</text>`; }
-    return `<svg viewBox="0 0 200 200" width="210" height="210"><circle cx="100" cy="100" r="92" fill="#fff" stroke="#a855f7" stroke-width="8"/>${nums}<line x1="100" y1="100" x2="${100+Math.sin(hrAng*Math.PI/180)*46}" y2="${100-Math.cos(hrAng*Math.PI/180)*46}" stroke="#e11d48" stroke-width="7" stroke-linecap="round"/><line x1="100" y1="100" x2="${100+Math.sin(minAng*Math.PI/180)*66}" y2="${100-Math.cos(minAng*Math.PI/180)*66}" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#2e1065"/></svg>`;
+    const minAng = m * 6, hrAng = (h % 12) * 30 + m * 0.5;
+    let ticks = "";
+    for (let i = 0; i < 60; i++) {
+      const a = (i * 6 - 90) * Math.PI / 180;
+      const isHour = i % 5 === 0;
+      const r1 = isHour ? 82 : 85, r2 = 90;
+      ticks += `<line x1="${(100 + Math.cos(a) * r1).toFixed(1)}" y1="${(100 + Math.sin(a) * r1).toFixed(1)}" x2="${(100 + Math.cos(a) * r2).toFixed(1)}" y2="${(100 + Math.sin(a) * r2).toFixed(1)}" stroke="${isHour ? "#4c1d95" : "#94a3b8"}" stroke-width="${isHour ? 3 : 1.5}" stroke-linecap="round"/>`;
+    }
+    let nums = "";
+    for (let i = 1; i <= 12; i++) {
+      const a = (i * 30 - 90) * Math.PI / 180;
+      nums += `<text x="${(100 + Math.cos(a) * 68).toFixed(1)}" y="${(100 + Math.sin(a) * 68).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="900" fill="#2e1065">${i}</text>`;
+    }
+    return `<svg viewBox="0 0 200 200" width="215" height="215" aria-label="Analog-Uhr">
+      <circle cx="100" cy="100" r="93" fill="#fff" stroke="#a855f7" stroke-width="7"/>
+      ${ticks}${nums}
+      <line x1="100" y1="100" x2="${(100 + Math.sin(hrAng * Math.PI / 180) * 44).toFixed(1)}" y2="${(100 - Math.cos(hrAng * Math.PI / 180) * 44).toFixed(1)}" stroke="#e11d48" stroke-width="7" stroke-linecap="round"/>
+      <line x1="100" y1="100" x2="${(100 + Math.sin(minAng * Math.PI / 180) * 64).toFixed(1)}" y2="${(100 - Math.cos(minAng * Math.PI / 180) * 64).toFixed(1)}" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="6" fill="#2e1065"/>
+    </svg>`;
   }
-  function fmtTime(h, m) { return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")} Uhr`; }
+  function fmtTime(h, m) {
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} Uhr`;
+  }
+  function pickClockMinute(lvl) {
+    if (lvl === "leicht") return 0;
+    if (lvl === "mittel") return [0, 15, 30, 45][Math.floor(Math.random() * 4)];
+    return Math.floor(Math.random() * 12) * 5;
+  }
   function nextClockTask() {
-    clockTaskNum++; document.getElementById("clock-task-pill").textContent = `Aufgabe ${clockTaskNum}`; document.getElementById("clock-score-pill").textContent = `⭐ ${clockScore}`;
-    const lvl = clockLevel === "all" ? ["leicht","mittel","schwer"][Math.floor(Math.random()*3)] : clockLevel;
-    const h = 1+Math.floor(Math.random()*12), m = lvl==="leicht"?0:lvl==="mittel"?[0,15,30,45][Math.floor(Math.random()*4)]:Math.floor(Math.random()*12)*5;
-    const correct = fmtTime(h, m), opts = new Set([correct]);
-    while (opts.size < 4) opts.add(fmtTime(1+Math.floor(Math.random()*12), lvl==="leicht"?0:lvl==="mittel"?[0,15,30,45][Math.floor(Math.random()*4)]:Math.floor(Math.random()*12)*5));
-    const prompt = (clockMode==="story" || (clockMode==="mix" && Math.random()<0.4)) ? "Tim schaut auf die Uhr: Wie spät ist es?" : "Wie spät ist es?";
+    clearPendingAdvance();
+    clockTaskNum++;
+    document.getElementById("clock-task-pill").textContent = `Aufgabe ${clockTaskNum}`;
+    document.getElementById("clock-score-pill").textContent = `⭐ ${clockScore}`;
+    const lvl = clockLevel === "all" ? ["leicht","mittel","schwer"][Math.floor(Math.random() * 3)] : clockLevel;
+    const h = 1 + Math.floor(Math.random() * 12);
+    const m = pickClockMinute(lvl);
+    const effectiveMode = clockMode === "mix"
+      ? ["read", "set", "story"][Math.floor(Math.random() * 3)]
+      : clockMode;
     const stage = document.getElementById("clock-play-stage");
-    stage.innerHTML = `<div class="task-card"><p class="task-prompt">${prompt}</p>${drawClockSvg(h,m)}</div><div class="opt-grid">${shuffle(Array.from(opts)).map(o=>`<button class="opt-btn" data-t="${o}">${o}</button>`).join("")}</div>`;
+    let answered = false;
+
+    if (effectiveMode === "set") {
+      let curH = 12, curM = 0;
+      const minStep = lvl === "schwer" ? 5 : 15;
+      const targetStr = fmtTime(h, m);
+      stage.innerHTML = `
+        <div class="task-card">
+          <p class="task-prompt">Stelle die Uhr auf:</p>
+          <div class="clock-target-time">${targetStr}</div>
+          <div id="clock-svg-wrap">${drawClockSvg(curH, curM)}</div>
+          <p class="font-note" style="margin:0;">Roter Zeiger = Stunden · Blauer Zeiger = Minuten</p>
+        </div>
+        <div class="clock-set-controls">
+          <button type="button" class="clock-ctrl-btn clock-ctrl-hr" id="clk-hr-minus">−1 Std.</button>
+          <button type="button" class="clock-ctrl-btn clock-ctrl-hr" id="clk-hr-plus">+1 Std.</button>
+          ${lvl !== "leicht" ? `<button type="button" class="clock-ctrl-btn clock-ctrl-min" id="clk-min-minus">−${minStep} Min.</button><button type="button" class="clock-ctrl-btn clock-ctrl-min" id="clk-min-plus">+${minStep} Min.</button>` : ""}
+          <button type="button" class="btn-judge right" style="min-height:54px;padding:8px 28px;font-size:1.15rem;" id="clk-check">✓ Prüfen</button>
+        </div>`;
+
+      const redraw = () => {
+        document.getElementById("clock-svg-wrap").innerHTML = drawClockSvg(curH, curM);
+        playTone("tap");
+      };
+      document.getElementById("clk-hr-minus").addEventListener("click", () => { if (!answered) { curH = curH === 1 ? 12 : curH - 1; redraw(); } });
+      document.getElementById("clk-hr-plus").addEventListener("click", () => { if (!answered) { curH = curH === 12 ? 1 : curH + 1; redraw(); } });
+      if (lvl !== "leicht") {
+        document.getElementById("clk-min-minus").addEventListener("click", () => { if (!answered) { curM = (curM - minStep + 60) % 60; redraw(); } });
+        document.getElementById("clk-min-plus").addEventListener("click", () => { if (!answered) { curM = (curM + minStep) % 60; redraw(); } });
+      }
+      document.getElementById("clk-check").addEventListener("click", () => {
+        if (answered) return;
+        if (curH === h && curM === m) {
+          answered = true;
+          clockScore++;
+          addPoint();
+          stage.querySelectorAll("button").forEach(b => { b.disabled = true; });
+          triggerStarRain();
+          pendingAdvanceTimer = setTimeout(nextClockTask, 750);
+        } else {
+          triggerSpiralSad(`Du hast ${fmtTime(curH, curM)} eingestellt.`);
+        }
+      });
+      return;
+    }
+
+    const correct = fmtTime(h, m), opts = new Set([correct]);
+    while (opts.size < 4) opts.add(fmtTime(1 + Math.floor(Math.random() * 12), pickClockMinute(lvl)));
+    const prompt = effectiveMode === "story"
+      ? CLOCK_STORIES[Math.floor(Math.random() * CLOCK_STORIES.length)](h)
+      : "Wie spät ist es?";
+
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">${escapeHtml(prompt)}</p>${drawClockSvg(h, m)}</div><div class="opt-grid">${shuffle(Array.from(opts)).map(o => `<button type="button" class="opt-btn" data-t="${o}">${o}</button>`).join("")}</div>`;
     stage.querySelectorAll("[data-t]").forEach(btn => btn.addEventListener("click", () => {
-      if (btn.dataset.t === correct) { clockScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextClockTask, 750); }
-      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+      if (answered) return;
+      if (btn.dataset.t === correct) {
+        answered = true;
+        clockScore++;
+        addPoint();
+        btn.classList.add("is-right");
+        stage.querySelectorAll("[data-t]").forEach(b => { b.disabled = true; });
+        triggerStarRain();
+        pendingAdvanceTimer = setTimeout(nextClockTask, 750);
+      } else {
+        btn.classList.add("is-wrong");
+        btn.disabled = true;
+        triggerSpiralSad();
+      }
     }));
   }
-  document.getElementById("btn-start-clock").addEventListener("click", () => { clockTaskNum=0; clockScore=0; showScreen("screen-clock-play"); nextClockTask(); });
+  document.getElementById("btn-start-clock").addEventListener("click", () => {
+    clockTaskNum = 0; clockScore = 0;
+    showScreen("screen-clock-play");
+    nextClockTask();
+  });
 
   /* ==================== WOCHEN- & JAHRES-REISE ==================== */
   const CAL_QS = [
     ["Welcher Tag kommt nach Montag?","Dienstag",["Mittwoch","Sonntag","Freitag"],"woche"],
     ["Welcher Tag kommt vor Samstag?","Freitag",["Donnerstag","Sonntag","Dienstag"],"woche"],
     ["Welcher Tag kommt nach Mittwoch?","Donnerstag",["Dienstag","Samstag","Montag"],"woche"],
+    ["Welcher Tag kommt nach Freitag?","Samstag",["Sonntag","Donnerstag","Montag"],"woche"],
+    ["Welcher Tag kommt vor Montag?","Sonntag",["Samstag","Dienstag","Freitag"],"woche"],
+    ["Welcher Tag kommt nach Dienstag?","Mittwoch",["Montag","Donnerstag","Freitag"],"woche"],
+    ["Welcher Tag liegt genau zwischen Freitag und Sonntag?","Samstag",["Donnerstag","Montag","Dienstag"],"woche"],
     ["Wie viele Tage hat eine Woche?","7",["5","6","10"],"woche"],
+    ["Wie viele Tage hat das Wochenende?","2",["1","3","4"],"woche"],
+    ["Wie viele Tage hat eine normale Schulwoche?","5",["4","6","7"],"woche"],
+    ["Welcher Tag ist der erste Tag der Woche?","Montag",["Sonntag","Dienstag","Freitag"],"woche"],
     ["Welcher Monat kommt nach März?","April",["Februar","Mai","Juni"],"monat"],
     ["Welcher Monat kommt nach Oktober?","November",["September","Dezember","August"],"monat"],
+    ["Welcher Monat kommt vor August?","Juli",["Juni","September","Mai"],"monat"],
+    ["Welcher Monat kommt nach Januar?","Februar",["März","Dezember","April"],"monat"],
+    ["Welcher Monat kommt nach Juni?","Juli",["Mai","August","September"],"monat"],
+    ["Welcher Monat ist der erste im Jahr?","Januar",["Dezember","Februar","März"],"monat"],
+    ["Welcher Monat ist der letzte im Jahr?","Dezember",["November","Oktober","Januar"],"monat"],
     ["Wie viele Monate hat ein Jahr?","12",["10","11","14"],"monat"],
+    ["Wie viele Jahreszeiten gibt es?","4",["2","3","5"],"monat"],
     ["In welcher Jahreszeit fällt oft Schnee?","Winter",["Sommer","Frühling","Herbst"],"monat"],
     ["In welcher Jahreszeit werden die Blätter bunt?","Herbst",["Frühling","Winter","Sommer"],"monat"],
-    ["Welcher Monat ist der erste im Jahr?","Januar",["Dezember","Februar","März"],"monat"]
+    ["In welcher Jahreszeit ist es meistens am wärmsten?","Sommer",["Winter","Herbst","Frühling"],"monat"],
+    ["In welcher Jahreszeit blühen die ersten Blumen?","Frühling",["Winter","Herbst","Sommer"],"monat"]
   ];
   let calLevel = "all", calTaskNum = 0, calScore = 0, calDeck = [];
-  bindChipRow("cal-level-row", "data-cal", "active-green", v => { calLevel = v; });
+  bindChipRow("cal-level-row", "data-cal", "active-green", v => { calLevel = v; calDeck = []; });
+
   function nextCalTask() {
-    const pool = CAL_QS.filter(q => calLevel==="all"||q[3]===calLevel);
-    if (!calDeck.length) calDeck = shuffle(pool);
-    const [q, correct, wrongs] = calDeck.pop(); calTaskNum++;
-    document.getElementById("cal-task-pill").textContent = `Aufgabe ${calTaskNum}`; document.getElementById("cal-score-pill").textContent = `⭐ ${calScore}`;
+    clearPendingAdvance();
+    const pool = CAL_QS.filter(q => calLevel === "all" || q[3] === calLevel);
     const stage = document.getElementById("cal-play-stage");
-    stage.innerHTML = `<div class="task-card"><p class="task-prompt">${q}</p></div><div class="opt-grid">${shuffle([correct,...wrongs]).map(o=>`<button class="opt-btn" data-c="${o}">${o}</button>`).join("")}</div>`;
+    if (!pool.length) {
+      stage.innerHTML = `<div class="task-card"><p class="task-prompt">Keine Fragen gefunden.</p><button type="button" class="top-btn btn-purple" data-goto="screen-cal-setup">← Einstellungen</button></div>`;
+      return;
+    }
+    if (!calDeck.length) calDeck = shuffle(pool);
+    const [q, correct, wrongs] = calDeck.pop();
+    calTaskNum++;
+    document.getElementById("cal-task-pill").textContent = `Aufgabe ${calTaskNum}`;
+    document.getElementById("cal-score-pill").textContent = `⭐ ${calScore}`;
+    let answered = false;
+
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">${escapeHtml(q)}</p></div><div class="opt-grid">${shuffle([correct, ...wrongs]).map(o => `<button type="button" class="opt-btn" data-c="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join("")}</div>`;
     stage.querySelectorAll("[data-c]").forEach(btn => btn.addEventListener("click", () => {
-      if (btn.dataset.c === correct) { calScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextCalTask, 750); }
-      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+      if (answered) return;
+      if (btn.dataset.c === correct) {
+        answered = true;
+        calScore++;
+        addPoint();
+        btn.classList.add("is-right");
+        stage.querySelectorAll("[data-c]").forEach(b => { b.disabled = true; });
+        triggerStarRain();
+        pendingAdvanceTimer = setTimeout(nextCalTask, 750);
+      } else {
+        btn.classList.add("is-wrong");
+        btn.disabled = true;
+        triggerSpiralSad();
+      }
     }));
   }
-  document.getElementById("btn-start-cal").addEventListener("click", () => { calDeck=[]; calTaskNum=0; calScore=0; showScreen("screen-cal-play"); nextCalTask(); });
+  document.getElementById("btn-start-cal").addEventListener("click", () => {
+    calDeck = []; calTaskNum = 0; calScore = 0;
+    showScreen("screen-cal-play");
+    nextCalTask();
+  });
 
   /* ==================== RECHEN-SPASS (7 ZAHLENRÄUME & ZÜ) ==================== */
   let mathOp = "plus", mathLevel = "10", mathTaskNum = 0, mathScore = 0;
   bindChipRow("math-op-row", "data-mop", "active", v => { mathOp = v; });
   bindChipRow("math-level-row", "data-mlevel", "active-green", v => { mathLevel = v; });
+
+  function getMathMax() {
+    return mathLevel === "10" ? 10 : mathLevel.startsWith("20") ? 20 : mathLevel === "30" ? 30 : mathLevel === "50" ? 50 : 100;
+  }
   function makeMathTask() {
-    const plus = mathOp==="plus" ? true : mathOp==="minus" ? false : Math.random()<0.5;
-    const max = mathLevel==="10"?10:mathLevel.startsWith("20")?20:mathLevel==="30"?30:mathLevel==="50"?50:100;
-    let a=0, b=0;
-    for (let k = 0; k < 60; k++) {
-      a = 1+Math.floor(Math.random()*max); b = 1+Math.floor(Math.random()*Math.min(max, 25));
+    const plus = mathOp === "plus" ? true : mathOp === "minus" ? false : Math.random() < 0.5;
+    const max = getMathMax();
+    const needZue = mathLevel.endsWith("zue");
+    const noZue = mathLevel.endsWith("no");
+
+    for (let k = 0; k < 200; k++) {
+      const a = 1 + Math.floor(Math.random() * max);
+      const bMax = plus ? Math.max(1, max - a) : Math.max(1, a);
+      const b = 1 + Math.floor(Math.random() * bMax);
       if (plus) {
-        if (a+b > max) continue;
-        const zue = (a%10)+(b%10) >= 10;
-        if (mathLevel.endsWith("no") && zue) continue;
-        if (mathLevel.endsWith("zue") && !zue) continue;
-        return [a, b, true, a+b];
+        if (a + b > max) continue;
+        const zue = (a % 10) + (b % 10) >= 10;
+        if (noZue && zue) continue;
+        if (needZue && !zue) continue;
+        return [a, b, true, a + b];
       } else {
         if (b > a) continue;
-        const zue = (a%10) < (b%10);
-        if (mathLevel.endsWith("no") && zue) continue;
-        if (mathLevel.endsWith("zue") && !zue) continue;
-        return [a, b, false, a-b];
+        const zue = (a % 10) < (b % 10);
+        if (noZue && zue) continue;
+        if (needZue && !zue) continue;
+        return [a, b, false, a - b];
       }
     }
+    // Regelkonforme Fallbacks für jeden Modus
+    if (needZue) return plus ? [8, 5, true, 13] : [13, 5, false, 8];
+    if (noZue) return plus ? [12, 4, true, 16] : [16, 4, false, 12];
     return plus ? [3, 4, true, 7] : [8, 3, false, 5];
   }
   function nextMathTask() {
-    mathTaskNum++; document.getElementById("math-task-pill").textContent = `Aufgabe ${mathTaskNum}`; document.getElementById("math-score-pill").textContent = `⭐ ${mathScore}`;
-    const [a, b, plus, ans] = makeMathTask(), opts = new Set([ans]);
-    while (opts.size < 4) opts.add(Math.max(0, ans + Math.floor(Math.random()*9) - 4));
+    clearPendingAdvance();
+    mathTaskNum++;
+    document.getElementById("math-task-pill").textContent = `Aufgabe ${mathTaskNum}`;
+    document.getElementById("math-score-pill").textContent = `⭐ ${mathScore}`;
+    const max = getMathMax();
+    const [a, b, plus, ans] = makeMathTask();
+    const opts = new Set([ans]);
+    let tries = 0;
+    while (opts.size < 4 && tries < 60) {
+      tries++;
+      const spread = max >= 50 ? 10 : 4;
+      const cand = ans + Math.floor(Math.random() * (spread * 2 + 1)) - spread;
+      if (cand >= 0 && cand <= max) opts.add(cand);
+    }
+    for (let d = 0; opts.size < 4; d++) opts.add(Math.min(max, d));
+
     const stage = document.getElementById("math-play-stage");
-    stage.innerHTML = `<div class="task-card"><p class="task-prompt">Was kommt heraus?</p><div class="task-word">${a} ${plus?"+":"−"} ${b} = ?</div></div><div class="opt-grid">${shuffle(Array.from(opts)).map(o=>`<button class="opt-btn" data-m="${o}">${o}</button>`).join("")}</div>`;
+    let answered = false;
+
+    stage.innerHTML = `<div class="task-card"><p class="task-prompt">Was kommt heraus?</p><div class="task-word">${a} ${plus ? "+" : "−"} ${b} = ?</div></div><div class="opt-grid">${shuffle(Array.from(opts)).map(o => `<button type="button" class="opt-btn" data-m="${o}">${o}</button>`).join("")}</div>`;
     stage.querySelectorAll("[data-m]").forEach(btn => btn.addEventListener("click", () => {
-      if (Number(btn.dataset.m) === ans) { mathScore++; addPoint(); btn.classList.add("is-right"); triggerStarRain(); setTimeout(nextMathTask, 750); }
-      else { btn.classList.add("is-wrong"); triggerSpiralSad(); }
+      if (answered) return;
+      if (Number(btn.dataset.m) === ans) {
+        answered = true;
+        mathScore++;
+        addPoint();
+        btn.classList.add("is-right");
+        stage.querySelectorAll("[data-m]").forEach(b => { b.disabled = true; });
+        triggerStarRain();
+        pendingAdvanceTimer = setTimeout(nextMathTask, 750);
+      } else {
+        btn.classList.add("is-wrong");
+        btn.disabled = true;
+        triggerSpiralSad();
+      }
     }));
   }
-  document.getElementById("btn-start-math").addEventListener("click", () => { mathTaskNum=0; mathScore=0; showScreen("screen-math-play"); nextMathTask(); });
+  document.getElementById("btn-start-math").addEventListener("click", () => {
+    mathTaskNum = 0; mathScore = 0;
+    showScreen("screen-math-play");
+    nextMathTask();
+  });
 
-  buildFilterGrids(); updateReadHits(); updateArtHits(); updateStickerLabels(); syncSoundButtons();
+  /* ==================== INIT ==================== */
+  buildFilterGrids();
+  updateReadHits();
+  updateArtHits();
+  updateStickerLabels();
+  syncSoundButtons();
+  syncFullscreenButtons();
+  syncMemPlayerUI();
 })();
 </script>
 </body>
